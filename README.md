@@ -12,12 +12,6 @@ How does neuron count affect the accuracy of a simulated neural culture and the 
 The benchmark sends stimulation commands and reads spikes through the standard Cortical Labs CL1 interface.
 
 ```mermaid
----
-config:
-  themeVariables:
-    edgeLabelBackground: "#00000000"
-  htmlLabels: false
----
 flowchart LR
     sdk("CL1 SDK") -->|Pulse command| bridge("Planned bridge")
     bridge -->|Electrode current| net("Brian2 culture")
