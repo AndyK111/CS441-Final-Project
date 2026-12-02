@@ -12,18 +12,12 @@ How does neuron count affect the accuracy of a simulated neural culture and the 
 The benchmark sends stimulation commands and reads spikes through the standard Cortical Labs CL1 interface.
 
 ```mermaid
-flowchart TD
-    app["Benchmark application"] <-->|"CL1 SDK"| bridge["Planned simulation bridge"]
-    bridge -->|"Pulse commands"| stim["Virtual stimulation electrodes"]
-    stim -->|"Current falls with distance"| net["Brian2 neural culture"]
-    net -->|"Spikes"| probe["Cleo recording electrodes"]
-    probe -->|"Channel and spike time"| bridge
-    classDef api fill:#dbeafe,stroke:#2563eb,color:#172554
-    classDef electrode fill:#ccfbf1,stroke:#0f766e,color:#134e4a
-    classDef culture fill:#ede9fe,stroke:#7c3aed,color:#3b0764
-    class app,bridge api
-    class stim,probe electrode
-    class net culture
+flowchart LR
+    sdk("Benchmark via CL1 SDK") <--> bridge("Planned bridge")
+    bridge --> net("Stimulate Brian2 neurons")
+    net --> probe("Record spikes with Cleo")
+    probe --> bridge
+    style bridge fill:#dbeafe,stroke:#2563eb,color:#172554
 ```
 
 ### Brian2
