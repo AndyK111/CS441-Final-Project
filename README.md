@@ -2,7 +2,7 @@
 
 CS 441 final project · Andy Kempf and Dominick Hudson
 
-Can a simulated neural culture learn to distinguish two electrical patterns when a wrong answer triggers a pulse? This project will test how neuron density affects accuracy, variation between runs, and training time.
+How does neuron count affect the accuracy of a simulated neural culture and the number of training repetitions it takes for accuracy to stabilize? We will train cultures of different sizes to distinguish the same two electrical patterns.
 
 > [!NOTE]
 > **Project status:** Design and planning. Implementation starts with dependency and API checks. [Open issues](https://github.com/AndyK111/CS441-Final-Project/issues) · [Milestones](https://github.com/AndyK111/CS441-Final-Project/milestones)
@@ -46,20 +46,18 @@ The bridge must implement that data source. It must queue each pulse on the requ
 
 ### Biological rationale
 
-The DishBrain experiment used predictable and unpredictable electrical feedback with living neuron cultures. We propose that extra pulses after an error may disrupt the activity that produced it, while a correct response can persist without that disturbance. If the pulses change the order and timing of spikes between connected neurons, their synapses may strengthen or weaken through spike-timing-dependent plasticity. The experiment tests whether those changes improve later responses. [DishBrain study, Kagan et al. (2022)](https://doi.org/10.1016/j.neuron.2022.09.001)
+In the model, nearby neurons are more likely to connect, and the timing of their spikes can change the strength of those connections. Adding neurons to the same volume gives each cell more potential neighbors. The resulting connections may help the culture distinguish the two patterns. The training protocol draws on DishBrain’s use of electrical feedback with living neuron cultures. [DishBrain study, Kagan et al. (2022)](https://doi.org/10.1016/j.neuron.2022.09.001)
 
 ### Hypotheses
 
-| Question | Hypothesis | Null hypothesis |
+| Outcome | Expected relationship with neuron count | Null hypothesis |
 | --- | --- | --- |
-| Does feedback help? | Error-triggered pulses produce a larger gain in accuracy than the controls. | Error-triggered pulses confer no learning advantage. |
-| Does density help? | More neurons in the same volume increase accuracy and reduce variation in mean error across runs. | Increasing density yields no systematic improvement in either measure. |
-
-Denser cultures offer more possible connections. How that affects time to a stable level of accuracy is an open question.
+| Accuracy at plateau | Cultures with more neurons will classify a larger fraction of patterns correctly. | Plateau accuracy has no systematic relationship with neuron count. |
+| Training repetitions to plateau | Open question. Larger cultures could settle in fewer or more repetitions. | Repetitions to plateau have no systematic relationship with neuron count. |
 
 ### Relevance to AI
 
-The task is binary classification. The program scores each answer using a fixed rule. The network can learn only through changes at its own synapses. This tests whether local learning and feedback can improve a classifier’s decisions over repeated trials.
+The culture acts as a binary classifier. Comparing neuron counts shows how model size relates to classification accuracy and how many training examples the classifier needs to reach stable performance.
 
 ### Training trial
 
@@ -68,6 +66,8 @@ The task is binary classification. The program scores each answer using a fixed 
 3. **Apply feedback.** After a wrong answer, deliver bounded random pulses scaled to the error. After a correct answer, skip the pulses. Allow the same recovery time before each new trial.
 
 ### Controls
+
+Compare neuron counts under the same feedback rule, with culture volume, electrode layout, and trial timing held fixed. The additional control runs help interpret the primary results.
 
 | Training condition | Synaptic weights | Feedback pulses |
 | --- | --- | --- |
@@ -78,15 +78,17 @@ The task is binary classification. The program scores each answer using a fixed 
 
 ### Data collection and evaluation
 
-The proposed experiment compares **100, 500, and 1,000 neurons** across five independent seeds per condition, with equal simulated training time. A pilot will check runtime and stability before the team sets the final run sizes.
+The proposed experiment compares **100, 500, and 1,000 neurons** using five independent seeds per condition and the same maximum number of training repetitions. Each presentation of a training pattern counts as one repetition. Evaluation trials do not advance that count.
 
 | Record | Data to collect |
 | --- | --- |
-| Each trial | Run ID, phase, simulated time, input pattern, spike count per output group, prediction, error, and pulses delivered |
+| Each trial | Run ID, phase, training repetition count, simulated time, input pattern, spike count per output group, prediction, error, and pulses delivered |
 | Each run | Seed, neuron count, condition, settings, software versions, hardware, simulated time, wall-clock time, and completion status |
 | Network diagnostics | Synapse count, connections per neuron, firing rates, weight distributions, and rates of silence and ties |
 
-Measure accuracy before training and at checkpoints with feedback off and weights frozen. Compare final minus baseline accuracy, the spread of mean error across seeds, and simulated time to plateau. Define the plateau rule before analysis and flag runs that never reach it.
+Measure accuracy before training and after fixed numbers of repetitions using balanced evaluation trials with feedback off and weights frozen. Define the plateau tolerance and required number of consecutive stable checkpoints before the full runs.
+
+For each neuron count, report **accuracy at plateau** and **training repetitions to plateau** for each seed. If a run ends before accuracy stabilizes, report its final accuracy and mark the plateau as unreached.
 
 > [!IMPORTANT]
 > Adding neurons to the same volume also increases the expected number of connections per neuron. Interpret any density effect with the measured connectivity of each run.
