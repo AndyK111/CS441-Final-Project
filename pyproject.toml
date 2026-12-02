@@ -1,0 +1,20 @@
+[project]
+name = "cl1-sim"
+version = "0.1.0"
+description = "Neural culture simulator for the Cortical Labs CL1 interface"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "brian2==2.11.0",
+    "cleosim==0.20.1",
+    "cl-sdk==1.0.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

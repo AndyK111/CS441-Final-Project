@@ -5,7 +5,31 @@ CS 441 final project · Andy Kempf and Dominick Hudson
 How does neuron count affect the accuracy of a simulated neural culture and the number of training repetitions it takes for accuracy to stabilize? We will train cultures of different sizes to distinguish the same two electrical patterns.
 
 > [!NOTE]
-> **Project status:** Design and planning. Implementation starts with dependency and API checks. [Open issues](https://github.com/AndyK111/CS441-Final-Project/issues) · [Milestones](https://github.com/AndyK111/CS441-Final-Project/milestones)
+> **Project status:** The Python environment and import test are available. Simulator development is tracked in the [open issues](https://github.com/AndyK111/CS441-Final-Project/issues).
+
+## Local setup
+
+Install uv and run these commands from the repository root. [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/)
+
+```sh
+uv sync --locked
+uv run --locked pytest -q
+```
+
+The first command creates a local `.venv/` using the interpreter in `.python-version` and dependencies in `uv.lock`. The second checks that the project, Brian2, Cleo and the CL1 SDK import together.
+
+### Package layout
+
+Shared package and test settings live in `pyproject.toml`. Tests live in `tests/`.
+
+| Package under `src/cl1_sim/` | Responsibility |
+| --- | --- |
+| `culture` | Neuron geometry, connectivity, dynamics and plasticity |
+| `electrodes` | Stimulation and spike recording |
+| `bridge` | SDK clock, event batches and simulation data source |
+| `benchmark` | Input patterns, decoding and feedback |
+| `records` | Parameter sweeps, checkpoints and run records |
+| `analysis` | Plateau metrics, tables and figures |
 
 ## Implementation
 
