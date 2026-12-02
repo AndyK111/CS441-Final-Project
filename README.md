@@ -57,10 +57,21 @@ In the model, nearby neurons are more likely to connect, and the timing of their
 
 The culture acts as a binary classifier. Comparing neuron counts shows how model size relates to classification accuracy and how many training examples the classifier needs to reach stable performance.
 
-### Training trial
+### Benchmark problem
 
-1. **Stimulate.** Present pattern A or B in random order. Both patterns occur equally often and deliver the same energy.
-2. **Score.** Count spikes in two output electrode groups during a fixed response window. The group with more spikes sets the prediction. Ties and silence count as errors.
+Every neuron count will use the same **binary pattern discrimination** task. The culture must identify which of two input electrode groups received a pulse pattern. Both patterns deliver the same energy and occur equally often in random order. A random A/B guess has 50% expected accuracy.
+
+| Input | Correct response in an example run |
+| --- | --- |
+| Pattern A stimulates input group A | Output group 1 records more spikes than output group 2 |
+| Pattern B stimulates input group B | Output group 2 records more spikes than output group 1 |
+
+The two output groups have equal size and are separate from the input electrodes. The assignment stays fixed within a run and swaps across seeds to balance any advantage from electrode placement.
+
+#### Training trial
+
+1. **Stimulate.** Present one input pattern.
+2. **Score.** Count output spikes in a fixed window after the stimulus and before feedback. The group with more spikes sets the prediction. Error is the fraction of spikes outside the expected group. A tie counts as incorrect with error 0.5, and silence counts as incorrect with error 1.
 3. **Apply feedback.** After a wrong answer, deliver bounded random pulses scaled to the error. After a correct answer, skip the pulses. Allow the same recovery time before each new trial.
 
 ### Controls
