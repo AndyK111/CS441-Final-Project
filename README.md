@@ -17,7 +17,10 @@ flowchart LR
     bridge --> net("Stimulate Brian2 neurons")
     net --> probe("Record spikes with Cleo")
     probe --> bridge
-    style bridge fill:#dbeafe,stroke:#2563eb,color:#172554
+    style sdk fill:#dbeafe,stroke:#2563eb,color:#172554
+    style bridge fill:#fef3c7,stroke:#b45309,color:#451a03
+    style net fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+    style probe fill:#ccfbf1,stroke:#0f766e,color:#134e4a
 ```
 
 ### Brian2
