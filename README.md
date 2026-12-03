@@ -8,7 +8,7 @@ A simulated neural circuit practices moving toward a target. Each motor electrod
 uv run --locked python -m cl1_sim watch --continuous
 ```
 
-Click **Start**. The window shows an unassisted bearing score before practice and after every 64 trials. Once practice ends, the teal cursor follows the orange target using sensory input alone. The bars show measured motor spikes. Use `--condition frozen` to disable weight changes or `--condition reversed` to reward movement away from the target.
+Click **Start**. Watch each of the 256 practice moves from the origin. The orange cross marks that trial’s target, the teal segment shows the recorded movement, and the status line shows its signed feedback. The unassisted score is measured before practice and after each block of 64 trials. Drag **Speed** left to slow down either phase. Once practice ends, the teal cursor follows the orange target using sensory input alone. The bars show measured motor spikes. Use `--condition frozen` to disable weight changes or `--condition reversed` to reward movement away from the target.
 
 ## What the network learns
 

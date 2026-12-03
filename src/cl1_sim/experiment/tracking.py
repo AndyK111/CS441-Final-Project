@@ -135,13 +135,24 @@ def test_bearings(client: SdkElectrodes) -> int:
     return correct
 
 
+@dataclass(frozen=True)
+class PracticeMove:
+    """One exploratory move from the origin and its signed reinforcement signal."""
+
+    trial: int
+    target: Point
+    cursor: Point
+    motor_counts: tuple[int, ...]
+    feedback: float
+
+
 def practice_movements(
     client: SdkElectrodes,
     seed: int,
     reverse_reward: bool,
     checkpoints: list[dict[str, int]],
     stop: Event | None,
-) -> None:
+) -> Generator[PracticeMove, None, None]:
     """Let each cue elicit exploratory moves and reinforce the resulting progress.
 
     @param client: Live culture that will later follow the target.
@@ -154,6 +165,8 @@ def practice_movements(
     @type checkpoints: list[dict[str, int]]
     @param stop: Optional request to end practice early.
     @type stop: Event | None
+    @return: Practice observations in the order they occurred.
+    @rtype: Generator[PracticeMove, None, None]
     """
     # Balance exploration across headings. Every target receives every possible probe.
     trials: list[tuple[int, int]] = [(cue, probe) for cue in range(HEADINGS) for probe in range(HEADINGS)]
@@ -173,6 +186,8 @@ def practice_movements(
         feedback = round(max(-1.0, min(1.0, progress)), 1)
         if reverse_reward:
             feedback = -feedback
+
+        yield PracticeMove(trial, UNIT_VECTORS[cue], position, counts, feedback)
 
         # Apply the pending outcome before testing the current weights without assistance.
         if trial % 64 == 0:
@@ -196,7 +211,8 @@ class TrackingTick:
     error_after: float
 
 
-TrackingSession = Generator[tuple[TrackingTick, list[Pulse], ElectrodeRead], None, None]
+TrackingObservation = tuple[TrackingTick, list[Pulse], ElectrodeRead]
+TrackingSession = Generator[PracticeMove | TrackingObservation, None, None]
 
 
 def iterate_tracking_ticks(
@@ -205,6 +221,7 @@ def iterate_tracking_ticks(
     condition: str,
     *,
     continuous: bool = False,
+    show_practice: bool = False,
     checkpoints: list[dict[str, int]] | None = None,
     stop: Event | None = None,
 ) -> TrackingSession:
@@ -218,6 +235,8 @@ def iterate_tracking_ticks(
     @type condition: str
     @param continuous: Keep advancing the same culture until the caller closes the session.
     @type continuous: bool
+    @param show_practice: Yield each exploratory move for interactive playback.
+    @type show_practice: bool
     @param checkpoints: Optional destination for unassisted bearing scores.
     @type checkpoints: list[dict[str, int]] | None
     @param stop: Viewer cancellation during practice.
@@ -230,7 +249,9 @@ def iterate_tracking_ticks(
     ticks: Iterable[int] = count() if continuous else range(task.ticks)
     with open_electrodes(settings, freeze_frame=0 if condition == "frozen" else None) as client:
         scores = [] if checkpoints is None else checkpoints
-        practice_movements(client, settings.seed, condition == "reversed", scores, stop)
+        for move in practice_movements(client, settings.seed, condition == "reversed", scores, stop):
+            if show_practice:
+                yield move
         if stop is not None and stop.is_set():
             return
 
