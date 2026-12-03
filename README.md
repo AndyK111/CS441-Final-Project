@@ -5,7 +5,7 @@ CS 441 final project · Andy Kempf and Dominick Hudson
 How does neuron count affect the accuracy of a simulated neural culture and the number of training repetitions it takes for accuracy to stabilize? We will train cultures of different sizes to distinguish the same two electrical patterns.
 
 > [!NOTE]
-> A standard CL1 client can stimulate the simulated culture and read electrode spikes. The binary discrimination benchmark is the next stage. [Backend review and measurements](docs/reviews/backend/README.md)
+> A standard CL1 client can stimulate the simulated culture and read electrode spikes. A two-seed pilot exercised the binary discrimination benchmark in four feedback and plasticity conditions. The neuron-count experiment awaits protocol approval. [Pilot results and proposed plateau rule](docs/reviews/benchmark/README.md)
 
 ## Local setup
 
@@ -128,7 +128,7 @@ The proposed experiment compares **100, 500, and 1,000 neurons** using five inde
 | Each run | Seed, neuron count, condition, settings, software versions, hardware, simulated time, wall-clock time, and completion status |
 | Network diagnostics | Synapse count, connections per neuron, firing rates, weight distributions, and rates of silence and ties |
 
-Measure accuracy before training and after fixed numbers of repetitions using balanced evaluation trials with feedback off and weights frozen. Define the plateau tolerance and required number of consecutive stable checkpoints before the full runs.
+Measure accuracy before training and after fixed numbers of repetitions using balanced evaluation trials with feedback off and weights frozen. The proposed protocol uses 48 training repetitions, evaluates every eight, and confirms stability over three consecutive checkpoint intervals. [Protocol awaiting approval](docs/reviews/benchmark/README.md#proposed-protocol-for-approval)
 
 For each neuron count, report **accuracy at plateau** and **training repetitions to plateau** for each seed. If a run ends before accuracy stabilizes, report its final accuracy and mark the plateau as unreached.
 

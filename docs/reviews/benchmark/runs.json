@@ -1,0 +1,2722 @@
+[
+ {
+  "status": {
+   "settings": {
+    "neurons": 500,
+    "seed": 0,
+    "condition": "frozen",
+    "repetitions": 8,
+    "interval": 4,
+    "evaluation_trials": 8,
+    "protocol": "binary-v1"
+   },
+   "run_id": "n500-s0-frozen-5df2a8a12bb9",
+   "state": "complete",
+   "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+   "python": "3.13.18",
+   "versions": {
+    "brian2": "2.11.0",
+    "cleosim": "0.20.1",
+    "cl-sdk": "1.0.0"
+   },
+   "wall_seconds": 11.896521500006202
+  },
+  "protocol": {
+   "background_seed": 200,
+   "connectivity_seed": 100,
+   "culture_um": [
+    1000,
+    1000,
+    100
+   ],
+   "evaluation_feedback": false,
+   "evaluation_plasticity": false,
+   "feedback": "frozen",
+   "feedback_pool": [
+    10,
+    13,
+    17,
+    22,
+    41,
+    46,
+    50,
+    53
+   ],
+   "input_groups": {
+    "A": [
+     18,
+     21
+    ],
+    "B": [
+     42,
+     45
+    ]
+   },
+   "mapping_reversed": false,
+   "neural_step_us": 100,
+   "output_groups": {
+    "A": [
+     26,
+     29
+    ],
+    "B": [
+     34,
+     37
+    ]
+   },
+   "phase_ua": [
+    1.0,
+    -1.0
+   ],
+   "phase_us": [
+    200,
+    200
+   ],
+   "placement_seed": 0,
+   "pulse_lead_frames": 2,
+   "recording_seed": 2,
+   "response_frames": [
+    50,
+    550
+   ],
+   "sdk_frame_us": 40,
+   "training_plasticity": false,
+   "trial_frames": 1000
+  },
+  "states": [
+   {
+    "frame": 0,
+    "mean_out_degree": 21.45,
+    "neural_us": 0,
+    "neuron_spikes": 0,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 139756322654377766727085075210351969228
+     },
+     "uinteger": 0
+    },
+    "state_digest": "a3a543b67ad01b020f25d599f6aaaeb9768afd79f5e19b9bcc4b19c341a6b491",
+    "synapses": 10725,
+    "weight_digest": "fa5fb87227490c78337c89380302c6eb2b57fc04a3a2ae2957386898da1465f0",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8558,
+     0,
+     0,
+     0,
+     0
+    ],
+    "geometry_file": "geometry.csv"
+   },
+   {
+    "frame": 4000,
+    "mean_out_degree": 21.45,
+    "neural_us": 160000,
+    "neuron_spikes": 1358,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 150723026070533342986755865424847550133
+     },
+     "uinteger": 0
+    },
+    "state_digest": "5b2d76e4b0c5a9a935892c425a84113e4f1ac0d0424aaa4c7d42c59cdcbb5b0f",
+    "synapses": 10725,
+    "weight_digest": "fa5fb87227490c78337c89380302c6eb2b57fc04a3a2ae2957386898da1465f0",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8558,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 8000,
+    "mean_out_degree": 21.45,
+    "neural_us": 320000,
+    "neuron_spikes": 3196,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 288592869395320477613542497219391902085
+     },
+     "uinteger": 0
+    },
+    "state_digest": "8aeeaaaa7f9bd1c5a78ef44790c1b755d1a2e271c0294014eaf5ce7219652f34",
+    "synapses": 10725,
+    "weight_digest": "fa5fb87227490c78337c89380302c6eb2b57fc04a3a2ae2957386898da1465f0",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8558,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "frozen": [
+   {
+    "frame": 8000,
+    "mean_out_degree": 21.45,
+    "neural_us": 320000,
+    "neuron_spikes": 2315,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 250453831109732731122168425121446865100
+     },
+     "uinteger": 0
+    },
+    "state_digest": "ff9ea8f8c4dfee469f32539e5715251a5dd7a8deaa39c982e664c9edd5386435",
+    "synapses": 10725,
+    "weight_digest": "fa5fb87227490c78337c89380302c6eb2b57fc04a3a2ae2957386898da1465f0",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8558,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 12000,
+    "mean_out_degree": 21.45,
+    "neural_us": 480000,
+    "neuron_spikes": 3994,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 13706808551332392771505604498880588831
+     },
+     "uinteger": 0
+    },
+    "state_digest": "b23ac007752702e3fd8b8b3dc89f61609d29f0f5449a9523e199e5f5fdf3ad05",
+    "synapses": 10725,
+    "weight_digest": "fa5fb87227490c78337c89380302c6eb2b57fc04a3a2ae2957386898da1465f0",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8558,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 16000,
+    "mean_out_degree": 21.45,
+    "neural_us": 640000,
+    "neuron_spikes": 5747,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 293997902694539549807346041506364653990
+     },
+     "uinteger": 0
+    },
+    "state_digest": "6a0784afcb6843e9b2cdd2332e4431c9cc2ebb8830452a65e69ee5bae5a96ea3",
+    "synapses": 10725,
+    "weight_digest": "fa5fb87227490c78337c89380302c6eb2b57fc04a3a2ae2957386898da1465f0",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8558,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "training_seconds": 0.32,
+  "evaluation_seconds": 0.96,
+  "training_firing_rate_hz": 19.975,
+  "delivered_feedback_count": 28
+ },
+ {
+  "status": {
+   "settings": {
+    "neurons": 500,
+    "seed": 0,
+    "condition": "none",
+    "repetitions": 8,
+    "interval": 4,
+    "evaluation_trials": 8,
+    "protocol": "binary-v1"
+   },
+   "run_id": "n500-s0-none-2719f6cf4d17",
+   "state": "complete",
+   "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+   "python": "3.13.18",
+   "versions": {
+    "brian2": "2.11.0",
+    "cleosim": "0.20.1",
+    "cl-sdk": "1.0.0"
+   },
+   "wall_seconds": 11.792004208997241
+  },
+  "protocol": {
+   "background_seed": 200,
+   "connectivity_seed": 100,
+   "culture_um": [
+    1000,
+    1000,
+    100
+   ],
+   "evaluation_feedback": false,
+   "evaluation_plasticity": false,
+   "feedback": "none",
+   "feedback_pool": [
+    10,
+    13,
+    17,
+    22,
+    41,
+    46,
+    50,
+    53
+   ],
+   "input_groups": {
+    "A": [
+     18,
+     21
+    ],
+    "B": [
+     42,
+     45
+    ]
+   },
+   "mapping_reversed": false,
+   "neural_step_us": 100,
+   "output_groups": {
+    "A": [
+     26,
+     29
+    ],
+    "B": [
+     34,
+     37
+    ]
+   },
+   "phase_ua": [
+    1.0,
+    -1.0
+   ],
+   "phase_us": [
+    200,
+    200
+   ],
+   "placement_seed": 0,
+   "pulse_lead_frames": 2,
+   "recording_seed": 2,
+   "response_frames": [
+    50,
+    550
+   ],
+   "sdk_frame_us": 40,
+   "training_plasticity": true,
+   "trial_frames": 1000
+  },
+  "states": [
+   {
+    "frame": 0,
+    "mean_out_degree": 21.45,
+    "neural_us": 0,
+    "neuron_spikes": 0,
+    "plasticity": true,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 139756322654377766727085075210351969228
+     },
+     "uinteger": 0
+    },
+    "state_digest": "a3a543b67ad01b020f25d599f6aaaeb9768afd79f5e19b9bcc4b19c341a6b491",
+    "synapses": 10725,
+    "weight_digest": "fa5fb87227490c78337c89380302c6eb2b57fc04a3a2ae2957386898da1465f0",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8558,
+     0,
+     0,
+     0,
+     0
+    ],
+    "geometry_file": "geometry.csv"
+   },
+   {
+    "frame": 4000,
+    "mean_out_degree": 21.45,
+    "neural_us": 160000,
+    "neuron_spikes": 951,
+    "plasticity": true,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 63713444723291665314597227530399696305
+     },
+     "uinteger": 0
+    },
+    "state_digest": "a771abba39a6163a58111e6a97a25897b96425f4e14788e63add634753f5068b",
+    "synapses": 10725,
+    "weight_digest": "f7f1099b5fa505b6c768886cc692bd2cee233b55ad63993d9c98241c66aaa1e7",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     3758,
+     4800,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 8000,
+    "mean_out_degree": 21.45,
+    "neural_us": 320000,
+    "neuron_spikes": 2263,
+    "plasticity": true,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 266160087626681189552994570015211499906
+     },
+     "uinteger": 0
+    },
+    "state_digest": "0f299d788c24582cc6c8b71cb31e23a6663331e3afcc692491644723488868a4",
+    "synapses": 10725,
+    "weight_digest": "0a50626a7339f8b5241ec4a7edc0a7be92e4de0d3507866a1362730774634518",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     4552,
+     4006,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "frozen": [
+   {
+    "frame": 8000,
+    "mean_out_degree": 21.45,
+    "neural_us": 320000,
+    "neuron_spikes": 2315,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 250453831109732731122168425121446865100
+     },
+     "uinteger": 0
+    },
+    "state_digest": "ff9ea8f8c4dfee469f32539e5715251a5dd7a8deaa39c982e664c9edd5386435",
+    "synapses": 10725,
+    "weight_digest": "fa5fb87227490c78337c89380302c6eb2b57fc04a3a2ae2957386898da1465f0",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8558,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 12000,
+    "mean_out_degree": 21.45,
+    "neural_us": 480000,
+    "neuron_spikes": 3538,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 198747391552895935979004722794651667113
+     },
+     "uinteger": 0
+    },
+    "state_digest": "d87963226328f156793dfec98d3cd16ed18aa05a653d56340b6760bda6d713ca",
+    "synapses": 10725,
+    "weight_digest": "f7f1099b5fa505b6c768886cc692bd2cee233b55ad63993d9c98241c66aaa1e7",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     3758,
+     4800,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 16000,
+    "mean_out_degree": 21.45,
+    "neural_us": 640000,
+    "neuron_spikes": 4829,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 128090082402024264359993642892753586672
+     },
+     "uinteger": 0
+    },
+    "state_digest": "a8631a663c94f1b9187adcf74addeb19012f5bccfc1c32940cc5d5ce81685f75",
+    "synapses": 10725,
+    "weight_digest": "0a50626a7339f8b5241ec4a7edc0a7be92e4de0d3507866a1362730774634518",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     4552,
+     4006,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "training_seconds": 0.32,
+  "evaluation_seconds": 0.96,
+  "training_firing_rate_hz": 14.14375,
+  "delivered_feedback_count": 0
+ },
+ {
+  "status": {
+   "settings": {
+    "neurons": 500,
+    "seed": 0,
+    "condition": "primary",
+    "repetitions": 8,
+    "interval": 4,
+    "evaluation_trials": 8,
+    "protocol": "binary-v1"
+   },
+   "run_id": "n500-s0-primary-0448e0c3ecf6",
+   "state": "complete",
+   "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+   "python": "3.13.18",
+   "versions": {
+    "brian2": "2.11.0",
+    "cleosim": "0.20.1",
+    "cl-sdk": "1.0.0"
+   },
+   "wall_seconds": 12.65249233400391
+  },
+  "protocol": {
+   "background_seed": 200,
+   "connectivity_seed": 100,
+   "culture_um": [
+    1000,
+    1000,
+    100
+   ],
+   "evaluation_feedback": false,
+   "evaluation_plasticity": false,
+   "feedback": "primary",
+   "feedback_pool": [
+    10,
+    13,
+    17,
+    22,
+    41,
+    46,
+    50,
+    53
+   ],
+   "input_groups": {
+    "A": [
+     18,
+     21
+    ],
+    "B": [
+     42,
+     45
+    ]
+   },
+   "mapping_reversed": false,
+   "neural_step_us": 100,
+   "output_groups": {
+    "A": [
+     26,
+     29
+    ],
+    "B": [
+     34,
+     37
+    ]
+   },
+   "phase_ua": [
+    1.0,
+    -1.0
+   ],
+   "phase_us": [
+    200,
+    200
+   ],
+   "placement_seed": 0,
+   "pulse_lead_frames": 2,
+   "recording_seed": 2,
+   "response_frames": [
+    50,
+    550
+   ],
+   "sdk_frame_us": 40,
+   "training_plasticity": true,
+   "trial_frames": 1000
+  },
+  "states": [
+   {
+    "frame": 0,
+    "mean_out_degree": 21.45,
+    "neural_us": 0,
+    "neuron_spikes": 0,
+    "plasticity": true,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 139756322654377766727085075210351969228
+     },
+     "uinteger": 0
+    },
+    "state_digest": "a3a543b67ad01b020f25d599f6aaaeb9768afd79f5e19b9bcc4b19c341a6b491",
+    "synapses": 10725,
+    "weight_digest": "fa5fb87227490c78337c89380302c6eb2b57fc04a3a2ae2957386898da1465f0",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8558,
+     0,
+     0,
+     0,
+     0
+    ],
+    "geometry_file": "geometry.csv"
+   },
+   {
+    "frame": 4000,
+    "mean_out_degree": 21.45,
+    "neural_us": 160000,
+    "neuron_spikes": 1366,
+    "plasticity": true,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 183749866985046276582084532517774359412
+     },
+     "uinteger": 0
+    },
+    "state_digest": "b6a794904dab2dd58d48a380a44e72d847f99beef79f02bf2d53b014154672c2",
+    "synapses": 10725,
+    "weight_digest": "d36faa0bea118cb1a42c178acc25abb3d713996bb3fbb10a0c3d72e3071691a9",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     5238,
+     3320,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 8000,
+    "mean_out_degree": 21.45,
+    "neural_us": 320000,
+    "neuron_spikes": 2897,
+    "plasticity": true,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 270153541906292689796063441809835234470
+     },
+     "uinteger": 0
+    },
+    "state_digest": "493d031b74cf758f1330c99dbe094c7d2132a2f911c3409faad73f1da11a3280",
+    "synapses": 10725,
+    "weight_digest": "aeb8f1345d37fa7056d9668b3bc8aa379cedb46e1c73bd1ff61d1e56449ad154",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     5925,
+     2633,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "frozen": [
+   {
+    "frame": 8000,
+    "mean_out_degree": 21.45,
+    "neural_us": 320000,
+    "neuron_spikes": 2315,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 250453831109732731122168425121446865100
+     },
+     "uinteger": 0
+    },
+    "state_digest": "ff9ea8f8c4dfee469f32539e5715251a5dd7a8deaa39c982e664c9edd5386435",
+    "synapses": 10725,
+    "weight_digest": "fa5fb87227490c78337c89380302c6eb2b57fc04a3a2ae2957386898da1465f0",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8558,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 12000,
+    "mean_out_degree": 21.45,
+    "neural_us": 480000,
+    "neuron_spikes": 3940,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 57606926595604145963272526157107148178
+     },
+     "uinteger": 0
+    },
+    "state_digest": "d979eb171ae7c5ed90235e3cbaef55cf8c4b8e4d6e4c6bf56144ef01f45e6e05",
+    "synapses": 10725,
+    "weight_digest": "d36faa0bea118cb1a42c178acc25abb3d713996bb3fbb10a0c3d72e3071691a9",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     5238,
+     3320,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 16000,
+    "mean_out_degree": 21.45,
+    "neural_us": 640000,
+    "neuron_spikes": 5406,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 99852616846596681466532945219750689363
+     },
+     "uinteger": 0
+    },
+    "state_digest": "d6e33b0c356e0ff8973fe5c5c227df3707e906e9704545de615021f0259ba0fe",
+    "synapses": 10725,
+    "weight_digest": "aeb8f1345d37fa7056d9668b3bc8aa379cedb46e1c73bd1ff61d1e56449ad154",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     5925,
+     2633,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "training_seconds": 0.32,
+  "evaluation_seconds": 0.96,
+  "training_firing_rate_hz": 18.10625,
+  "delivered_feedback_count": 22
+ },
+ {
+  "status": {
+   "settings": {
+    "neurons": 500,
+    "seed": 0,
+    "condition": "replay",
+    "repetitions": 8,
+    "interval": 4,
+    "evaluation_trials": 8,
+    "protocol": "binary-v1"
+   },
+   "run_id": "n500-s0-replay-28b99e80c348",
+   "state": "complete",
+   "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+   "python": "3.13.18",
+   "versions": {
+    "brian2": "2.11.0",
+    "cleosim": "0.20.1",
+    "cl-sdk": "1.0.0"
+   },
+   "wall_seconds": 11.866316874999029
+  },
+  "protocol": {
+   "background_seed": 200,
+   "connectivity_seed": 100,
+   "culture_um": [
+    1000,
+    1000,
+    100
+   ],
+   "evaluation_feedback": false,
+   "evaluation_plasticity": false,
+   "feedback": "replay",
+   "feedback_pool": [
+    10,
+    13,
+    17,
+    22,
+    41,
+    46,
+    50,
+    53
+   ],
+   "input_groups": {
+    "A": [
+     18,
+     21
+    ],
+    "B": [
+     42,
+     45
+    ]
+   },
+   "mapping_reversed": false,
+   "neural_step_us": 100,
+   "output_groups": {
+    "A": [
+     26,
+     29
+    ],
+    "B": [
+     34,
+     37
+    ]
+   },
+   "phase_ua": [
+    1.0,
+    -1.0
+   ],
+   "phase_us": [
+    200,
+    200
+   ],
+   "placement_seed": 0,
+   "pulse_lead_frames": 2,
+   "recording_seed": 2,
+   "response_frames": [
+    50,
+    550
+   ],
+   "sdk_frame_us": 40,
+   "training_plasticity": true,
+   "trial_frames": 1000
+  },
+  "states": [
+   {
+    "frame": 0,
+    "mean_out_degree": 21.45,
+    "neural_us": 0,
+    "neuron_spikes": 0,
+    "plasticity": true,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 139756322654377766727085075210351969228
+     },
+     "uinteger": 0
+    },
+    "state_digest": "a3a543b67ad01b020f25d599f6aaaeb9768afd79f5e19b9bcc4b19c341a6b491",
+    "synapses": 10725,
+    "weight_digest": "fa5fb87227490c78337c89380302c6eb2b57fc04a3a2ae2957386898da1465f0",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8558,
+     0,
+     0,
+     0,
+     0
+    ],
+    "geometry_file": "geometry.csv"
+   },
+   {
+    "frame": 4000,
+    "mean_out_degree": 21.45,
+    "neural_us": 160000,
+    "neuron_spikes": 1279,
+    "plasticity": true,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 184523616277200804649559124760580197682
+     },
+     "uinteger": 0
+    },
+    "state_digest": "753707d4fcc50f4cb212108f8c3a45158652da714cd4fe66b55243da0f080994",
+    "synapses": 10725,
+    "weight_digest": "9f124618952dbe32cb5b6ad3c73833e2420cc7ee37a8faa6c368746e5da079a2",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     5396,
+     3162,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 8000,
+    "mean_out_degree": 21.45,
+    "neural_us": 320000,
+    "neuron_spikes": 2908,
+    "plasticity": true,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 55259714609262226045442268397916736522
+     },
+     "uinteger": 0
+    },
+    "state_digest": "5f8fe4f9ea279c5ffb937cc17e9779705b90122b3de6405d4f4945e504090603",
+    "synapses": 10725,
+    "weight_digest": "dd7b0caeda5025bd2609352142111bce63fa15d53a38e29dd0df6ac3193d98a5",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     6117,
+     2441,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "frozen": [
+   {
+    "frame": 8000,
+    "mean_out_degree": 21.45,
+    "neural_us": 320000,
+    "neuron_spikes": 2315,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 250453831109732731122168425121446865100
+     },
+     "uinteger": 0
+    },
+    "state_digest": "ff9ea8f8c4dfee469f32539e5715251a5dd7a8deaa39c982e664c9edd5386435",
+    "synapses": 10725,
+    "weight_digest": "fa5fb87227490c78337c89380302c6eb2b57fc04a3a2ae2957386898da1465f0",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8558,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 12000,
+    "mean_out_degree": 21.45,
+    "neural_us": 480000,
+    "neuron_spikes": 3903,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 17401863948104338846910315501179481662
+     },
+     "uinteger": 0
+    },
+    "state_digest": "d89fb17ad833de72af75a5e0e1936faaabb234e2f2762dba00600ee76e664153",
+    "synapses": 10725,
+    "weight_digest": "9f124618952dbe32cb5b6ad3c73833e2420cc7ee37a8faa6c368746e5da079a2",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     5396,
+     3162,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 16000,
+    "mean_out_degree": 21.45,
+    "neural_us": 640000,
+    "neuron_spikes": 5466,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 121863417007658695389390353187995180015,
+      "state": 331397659139777266066368678427412256278
+     },
+     "uinteger": 0
+    },
+    "state_digest": "b48323904adf756341804259859c26e517716d5315c1d8880bd404376abb1997",
+    "synapses": 10725,
+    "weight_digest": "dd7b0caeda5025bd2609352142111bce63fa15d53a38e29dd0df6ac3193d98a5",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2167,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     6117,
+     2441,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "training_seconds": 0.32,
+  "evaluation_seconds": 0.96,
+  "training_firing_rate_hz": 18.175,
+  "delivered_feedback_count": 22
+ },
+ {
+  "status": {
+   "settings": {
+    "neurons": 500,
+    "seed": 1,
+    "condition": "frozen",
+    "repetitions": 8,
+    "interval": 4,
+    "evaluation_trials": 8,
+    "protocol": "binary-v1"
+   },
+   "run_id": "n500-s1-frozen-736e62bdef02",
+   "state": "complete",
+   "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+   "python": "3.13.18",
+   "versions": {
+    "brian2": "2.11.0",
+    "cleosim": "0.20.1",
+    "cl-sdk": "1.0.0"
+   },
+   "wall_seconds": 12.78693066699634
+  },
+  "protocol": {
+   "background_seed": 201,
+   "connectivity_seed": 101,
+   "culture_um": [
+    1000,
+    1000,
+    100
+   ],
+   "evaluation_feedback": false,
+   "evaluation_plasticity": false,
+   "feedback": "frozen",
+   "feedback_pool": [
+    10,
+    13,
+    17,
+    22,
+    41,
+    46,
+    50,
+    53
+   ],
+   "input_groups": {
+    "A": [
+     18,
+     21
+    ],
+    "B": [
+     42,
+     45
+    ]
+   },
+   "mapping_reversed": true,
+   "neural_step_us": 100,
+   "output_groups": {
+    "A": [
+     26,
+     29
+    ],
+    "B": [
+     34,
+     37
+    ]
+   },
+   "phase_ua": [
+    1.0,
+    -1.0
+   ],
+   "phase_us": [
+    200,
+    200
+   ],
+   "placement_seed": 1,
+   "pulse_lead_frames": 2,
+   "recording_seed": 3,
+   "response_frames": [
+    50,
+    550
+   ],
+   "sdk_frame_us": 40,
+   "training_plasticity": false,
+   "trial_frames": 1000
+  },
+  "states": [
+   {
+    "frame": 0,
+    "mean_out_degree": 21.536,
+    "neural_us": 0,
+    "neuron_spikes": 0,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 323726261719206589602543583274561722519
+     },
+     "uinteger": 0
+    },
+    "state_digest": "8c9570a2e72708ae77af799425e345e7e9c0e0881ff19de2626b46415154a381",
+    "synapses": 10768,
+    "weight_digest": "08eddce37943800a7da4dcd41954c7ef05df455ffdb88304f2d3b9c488264a98",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8480,
+     0,
+     0,
+     0,
+     0
+    ],
+    "geometry_file": "geometry.csv"
+   },
+   {
+    "frame": 4000,
+    "mean_out_degree": 21.536,
+    "neural_us": 160000,
+    "neuron_spikes": 1287,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 295485183067579720705401394861153780715
+     },
+     "uinteger": 0
+    },
+    "state_digest": "c881237db2847dcf9f66c15eb055629e3555fa4cc173eef2becc5034bf1dbdb7",
+    "synapses": 10768,
+    "weight_digest": "08eddce37943800a7da4dcd41954c7ef05df455ffdb88304f2d3b9c488264a98",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8480,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 8000,
+    "mean_out_degree": 21.536,
+    "neural_us": 320000,
+    "neuron_spikes": 2507,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 73439914554853849393780442825178700646
+     },
+     "uinteger": 0
+    },
+    "state_digest": "5aa307dc131c398a873b970ad6f739e5ff3f8aa677d75b469f3138cf7138a5bf",
+    "synapses": 10768,
+    "weight_digest": "08eddce37943800a7da4dcd41954c7ef05df455ffdb88304f2d3b9c488264a98",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8480,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "frozen": [
+   {
+    "frame": 8000,
+    "mean_out_degree": 21.536,
+    "neural_us": 320000,
+    "neuron_spikes": 1644,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 131264913412213396706198531411786736083
+     },
+     "uinteger": 0
+    },
+    "state_digest": "4138b072a0f9604122663658653b3ebe447a6db2644e573ca0a16315ba34836c",
+    "synapses": 10768,
+    "weight_digest": "08eddce37943800a7da4dcd41954c7ef05df455ffdb88304f2d3b9c488264a98",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8480,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 12000,
+    "mean_out_degree": 21.536,
+    "neural_us": 480000,
+    "neuron_spikes": 3218,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 146776754400682713448676075678532368779
+     },
+     "uinteger": 0
+    },
+    "state_digest": "4785aed51b2a08bed844ba5226d4f04a7c2b159864f2ee19fba4206573e38e19",
+    "synapses": 10768,
+    "weight_digest": "08eddce37943800a7da4dcd41954c7ef05df455ffdb88304f2d3b9c488264a98",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8480,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 16000,
+    "mean_out_degree": 21.536,
+    "neural_us": 640000,
+    "neuron_spikes": 4456,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 152621049023296386022747061545983837508
+     },
+     "uinteger": 0
+    },
+    "state_digest": "379c0fb0050c88f6bb0edf8061541d2e7bccc050589ffd015a218eefaddbc52c",
+    "synapses": 10768,
+    "weight_digest": "08eddce37943800a7da4dcd41954c7ef05df455ffdb88304f2d3b9c488264a98",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8480,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "training_seconds": 0.32,
+  "evaluation_seconds": 0.96,
+  "training_firing_rate_hz": 15.66875,
+  "delivered_feedback_count": 24
+ },
+ {
+  "status": {
+   "settings": {
+    "neurons": 500,
+    "seed": 1,
+    "condition": "none",
+    "repetitions": 8,
+    "interval": 4,
+    "evaluation_trials": 8,
+    "protocol": "binary-v1"
+   },
+   "run_id": "n500-s1-none-3306a7044a75",
+   "state": "complete",
+   "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+   "python": "3.13.18",
+   "versions": {
+    "brian2": "2.11.0",
+    "cleosim": "0.20.1",
+    "cl-sdk": "1.0.0"
+   },
+   "wall_seconds": 11.749637625005562
+  },
+  "protocol": {
+   "background_seed": 201,
+   "connectivity_seed": 101,
+   "culture_um": [
+    1000,
+    1000,
+    100
+   ],
+   "evaluation_feedback": false,
+   "evaluation_plasticity": false,
+   "feedback": "none",
+   "feedback_pool": [
+    10,
+    13,
+    17,
+    22,
+    41,
+    46,
+    50,
+    53
+   ],
+   "input_groups": {
+    "A": [
+     18,
+     21
+    ],
+    "B": [
+     42,
+     45
+    ]
+   },
+   "mapping_reversed": true,
+   "neural_step_us": 100,
+   "output_groups": {
+    "A": [
+     26,
+     29
+    ],
+    "B": [
+     34,
+     37
+    ]
+   },
+   "phase_ua": [
+    1.0,
+    -1.0
+   ],
+   "phase_us": [
+    200,
+    200
+   ],
+   "placement_seed": 1,
+   "pulse_lead_frames": 2,
+   "recording_seed": 3,
+   "response_frames": [
+    50,
+    550
+   ],
+   "sdk_frame_us": 40,
+   "training_plasticity": true,
+   "trial_frames": 1000
+  },
+  "states": [
+   {
+    "frame": 0,
+    "mean_out_degree": 21.536,
+    "neural_us": 0,
+    "neuron_spikes": 0,
+    "plasticity": true,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 323726261719206589602543583274561722519
+     },
+     "uinteger": 0
+    },
+    "state_digest": "8c9570a2e72708ae77af799425e345e7e9c0e0881ff19de2626b46415154a381",
+    "synapses": 10768,
+    "weight_digest": "08eddce37943800a7da4dcd41954c7ef05df455ffdb88304f2d3b9c488264a98",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8480,
+     0,
+     0,
+     0,
+     0
+    ],
+    "geometry_file": "geometry.csv"
+   },
+   {
+    "frame": 4000,
+    "mean_out_degree": 21.536,
+    "neural_us": 160000,
+    "neuron_spikes": 747,
+    "plasticity": true,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 249485608181786024166277085561034376493
+     },
+     "uinteger": 0
+    },
+    "state_digest": "33629109ac0e212791df65601fb0b61aa339903edd2c18585a1761410fcdb5db",
+    "synapses": 10768,
+    "weight_digest": "6ca56ae5044d49182c6ebe6fb689d86b4245b943cf2e7649660063c6a1d45b84",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     3486,
+     4994,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 8000,
+    "mean_out_degree": 21.536,
+    "neural_us": 320000,
+    "neuron_spikes": 1761,
+    "plasticity": true,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 32162275346218935781118503836115054451
+     },
+     "uinteger": 0
+    },
+    "state_digest": "bac436aa91c0667e61995a72594684ed9cd219a8f8935b3a36e73a81b581b43d",
+    "synapses": 10768,
+    "weight_digest": "f3a8aa1360719402f90f589adf5b46387e5ec747bdfc3cc6e639eab09ab94a2d",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     4000,
+     4480,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "frozen": [
+   {
+    "frame": 8000,
+    "mean_out_degree": 21.536,
+    "neural_us": 320000,
+    "neuron_spikes": 1644,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 131264913412213396706198531411786736083
+     },
+     "uinteger": 0
+    },
+    "state_digest": "4138b072a0f9604122663658653b3ebe447a6db2644e573ca0a16315ba34836c",
+    "synapses": 10768,
+    "weight_digest": "08eddce37943800a7da4dcd41954c7ef05df455ffdb88304f2d3b9c488264a98",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8480,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 12000,
+    "mean_out_degree": 21.536,
+    "neural_us": 480000,
+    "neuron_spikes": 2743,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 197367090644429541278784766510848699548
+     },
+     "uinteger": 0
+    },
+    "state_digest": "e24ce45d2525ce8dccc7f0bd9221cab3efa77d291883646f160786245e3eb05a",
+    "synapses": 10768,
+    "weight_digest": "6ca56ae5044d49182c6ebe6fb689d86b4245b943cf2e7649660063c6a1d45b84",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     3486,
+     4994,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 16000,
+    "mean_out_degree": 21.536,
+    "neural_us": 640000,
+    "neuron_spikes": 3672,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 120206146089793348567220814272053913396
+     },
+     "uinteger": 0
+    },
+    "state_digest": "1286e46109a66f74143284afe65ffc89f98f34ee82d5a54d250dfc1eaacb8701",
+    "synapses": 10768,
+    "weight_digest": "f3a8aa1360719402f90f589adf5b46387e5ec747bdfc3cc6e639eab09ab94a2d",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     4000,
+     4480,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "training_seconds": 0.32,
+  "evaluation_seconds": 0.96,
+  "training_firing_rate_hz": 11.00625,
+  "delivered_feedback_count": 0
+ },
+ {
+  "status": {
+   "settings": {
+    "neurons": 500,
+    "seed": 1,
+    "condition": "primary",
+    "repetitions": 8,
+    "interval": 4,
+    "evaluation_trials": 8,
+    "protocol": "binary-v1"
+   },
+   "run_id": "n500-s1-primary-665c3a1f67d3",
+   "state": "complete",
+   "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+   "python": "3.13.18",
+   "versions": {
+    "brian2": "2.11.0",
+    "cleosim": "0.20.1",
+    "cl-sdk": "1.0.0"
+   },
+   "wall_seconds": 11.753228208996006
+  },
+  "protocol": {
+   "background_seed": 201,
+   "connectivity_seed": 101,
+   "culture_um": [
+    1000,
+    1000,
+    100
+   ],
+   "evaluation_feedback": false,
+   "evaluation_plasticity": false,
+   "feedback": "primary",
+   "feedback_pool": [
+    10,
+    13,
+    17,
+    22,
+    41,
+    46,
+    50,
+    53
+   ],
+   "input_groups": {
+    "A": [
+     18,
+     21
+    ],
+    "B": [
+     42,
+     45
+    ]
+   },
+   "mapping_reversed": true,
+   "neural_step_us": 100,
+   "output_groups": {
+    "A": [
+     26,
+     29
+    ],
+    "B": [
+     34,
+     37
+    ]
+   },
+   "phase_ua": [
+    1.0,
+    -1.0
+   ],
+   "phase_us": [
+    200,
+    200
+   ],
+   "placement_seed": 1,
+   "pulse_lead_frames": 2,
+   "recording_seed": 3,
+   "response_frames": [
+    50,
+    550
+   ],
+   "sdk_frame_us": 40,
+   "training_plasticity": true,
+   "trial_frames": 1000
+  },
+  "states": [
+   {
+    "frame": 0,
+    "mean_out_degree": 21.536,
+    "neural_us": 0,
+    "neuron_spikes": 0,
+    "plasticity": true,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 323726261719206589602543583274561722519
+     },
+     "uinteger": 0
+    },
+    "state_digest": "8c9570a2e72708ae77af799425e345e7e9c0e0881ff19de2626b46415154a381",
+    "synapses": 10768,
+    "weight_digest": "08eddce37943800a7da4dcd41954c7ef05df455ffdb88304f2d3b9c488264a98",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8480,
+     0,
+     0,
+     0,
+     0
+    ],
+    "geometry_file": "geometry.csv"
+   },
+   {
+    "frame": 4000,
+    "mean_out_degree": 21.536,
+    "neural_us": 160000,
+    "neuron_spikes": 1288,
+    "plasticity": true,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 160118262249796253739799735336308564267
+     },
+     "uinteger": 0
+    },
+    "state_digest": "b4e8cce2446e172a4b8b098e0065af0848c4943fc77dffeb229b742693e35770",
+    "synapses": 10768,
+    "weight_digest": "eeaf8f3fbc049b0304cd678debf7ca511f23ab5a9e61234e9bfe4a0ef628cefc",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     5575,
+     2905,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 8000,
+    "mean_out_degree": 21.536,
+    "neural_us": 320000,
+    "neuron_spikes": 2270,
+    "plasticity": true,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 186500550801614512555782289356419478805
+     },
+     "uinteger": 0
+    },
+    "state_digest": "7b28526ee142a1b4d29a7a5e42b63b00da255b478708c55beaca1208d5c27188",
+    "synapses": 10768,
+    "weight_digest": "e6308727c37126bad4760d4b443295a1f03f7f6bad923c8e4a426b033d500ecc",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     5848,
+     2632,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "frozen": [
+   {
+    "frame": 8000,
+    "mean_out_degree": 21.536,
+    "neural_us": 320000,
+    "neuron_spikes": 1644,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 131264913412213396706198531411786736083
+     },
+     "uinteger": 0
+    },
+    "state_digest": "4138b072a0f9604122663658653b3ebe447a6db2644e573ca0a16315ba34836c",
+    "synapses": 10768,
+    "weight_digest": "08eddce37943800a7da4dcd41954c7ef05df455ffdb88304f2d3b9c488264a98",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8480,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 12000,
+    "mean_out_degree": 21.536,
+    "neural_us": 480000,
+    "neuron_spikes": 3196,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 294651394117391950391251803355844207452
+     },
+     "uinteger": 0
+    },
+    "state_digest": "8bd0a5df59ac3a8a15b638d0408879a71de6d83da34381ecb8d6b02825262f66",
+    "synapses": 10768,
+    "weight_digest": "eeaf8f3fbc049b0304cd678debf7ca511f23ab5a9e61234e9bfe4a0ef628cefc",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     5575,
+     2905,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 16000,
+    "mean_out_degree": 21.536,
+    "neural_us": 640000,
+    "neuron_spikes": 4162,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 270426188016344720791378560743910088668
+     },
+     "uinteger": 0
+    },
+    "state_digest": "624ca281532d5c775246ad63058fdda96f7f138b608ad17109bb781a0b0d03b7",
+    "synapses": 10768,
+    "weight_digest": "e6308727c37126bad4760d4b443295a1f03f7f6bad923c8e4a426b033d500ecc",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     5848,
+     2632,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "training_seconds": 0.32,
+  "evaluation_seconds": 0.96,
+  "training_firing_rate_hz": 14.1875,
+  "delivered_feedback_count": 18
+ },
+ {
+  "status": {
+   "settings": {
+    "neurons": 500,
+    "seed": 1,
+    "condition": "replay",
+    "repetitions": 8,
+    "interval": 4,
+    "evaluation_trials": 8,
+    "protocol": "binary-v1"
+   },
+   "run_id": "n500-s1-replay-d6e6d510e0fd",
+   "state": "complete",
+   "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+   "python": "3.13.18",
+   "versions": {
+    "brian2": "2.11.0",
+    "cleosim": "0.20.1",
+    "cl-sdk": "1.0.0"
+   },
+   "wall_seconds": 13.020135583996307
+  },
+  "protocol": {
+   "background_seed": 201,
+   "connectivity_seed": 101,
+   "culture_um": [
+    1000,
+    1000,
+    100
+   ],
+   "evaluation_feedback": false,
+   "evaluation_plasticity": false,
+   "feedback": "replay",
+   "feedback_pool": [
+    10,
+    13,
+    17,
+    22,
+    41,
+    46,
+    50,
+    53
+   ],
+   "input_groups": {
+    "A": [
+     18,
+     21
+    ],
+    "B": [
+     42,
+     45
+    ]
+   },
+   "mapping_reversed": true,
+   "neural_step_us": 100,
+   "output_groups": {
+    "A": [
+     26,
+     29
+    ],
+    "B": [
+     34,
+     37
+    ]
+   },
+   "phase_ua": [
+    1.0,
+    -1.0
+   ],
+   "phase_us": [
+    200,
+    200
+   ],
+   "placement_seed": 1,
+   "pulse_lead_frames": 2,
+   "recording_seed": 3,
+   "response_frames": [
+    50,
+    550
+   ],
+   "sdk_frame_us": 40,
+   "training_plasticity": true,
+   "trial_frames": 1000
+  },
+  "states": [
+   {
+    "frame": 0,
+    "mean_out_degree": 21.536,
+    "neural_us": 0,
+    "neuron_spikes": 0,
+    "plasticity": true,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 323726261719206589602543583274561722519
+     },
+     "uinteger": 0
+    },
+    "state_digest": "8c9570a2e72708ae77af799425e345e7e9c0e0881ff19de2626b46415154a381",
+    "synapses": 10768,
+    "weight_digest": "08eddce37943800a7da4dcd41954c7ef05df455ffdb88304f2d3b9c488264a98",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8480,
+     0,
+     0,
+     0,
+     0
+    ],
+    "geometry_file": "geometry.csv"
+   },
+   {
+    "frame": 4000,
+    "mean_out_degree": 21.536,
+    "neural_us": 160000,
+    "neuron_spikes": 1218,
+    "plasticity": true,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 73952024464503820936915771938898942259
+     },
+     "uinteger": 0
+    },
+    "state_digest": "b6204d4c2a9366022d5fe67a36d0c5d4216942f803a0ff40ce752a665f6ee02f",
+    "synapses": 10768,
+    "weight_digest": "d59943f1febf9d5c919f5f3fb16f65f07ff17600ba595a171b1d6d2dd23cc706",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     5384,
+     3096,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 8000,
+    "mean_out_degree": 21.536,
+    "neural_us": 320000,
+    "neuron_spikes": 2389,
+    "plasticity": true,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 145342942362250527046753714258134228249
+     },
+     "uinteger": 0
+    },
+    "state_digest": "e726f3a18928b9432482050faf8d5f9b8fbbce0df5e6d9ddcf5171de938ac6c1",
+    "synapses": 10768,
+    "weight_digest": "09bd68d59ec685e603cd3de7c7ed0eccc92eb407e4e672b99d609ecb3ea017a7",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     5874,
+     2606,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "frozen": [
+   {
+    "frame": 8000,
+    "mean_out_degree": 21.536,
+    "neural_us": 320000,
+    "neuron_spikes": 1644,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 131264913412213396706198531411786736083
+     },
+     "uinteger": 0
+    },
+    "state_digest": "4138b072a0f9604122663658653b3ebe447a6db2644e573ca0a16315ba34836c",
+    "synapses": 10768,
+    "weight_digest": "08eddce37943800a7da4dcd41954c7ef05df455ffdb88304f2d3b9c488264a98",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8480,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 12000,
+    "mean_out_degree": 21.536,
+    "neural_us": 480000,
+    "neuron_spikes": 3140,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 152426726845421264112860364088479195520
+     },
+     "uinteger": 0
+    },
+    "state_digest": "c11caf8e91eb70cc307a44bea784ae369c430cadbbb1c1a44964109be636e755",
+    "synapses": 10768,
+    "weight_digest": "d59943f1febf9d5c919f5f3fb16f65f07ff17600ba595a171b1d6d2dd23cc706",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     5384,
+     3096,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "frame": 16000,
+    "mean_out_degree": 21.536,
+    "neural_us": 640000,
+    "neuron_spikes": 4260,
+    "plasticity": false,
+    "recording_rng": {
+     "bit_generator": "PCG64",
+     "has_uint32": 0,
+     "state": {
+      "inc": 222003063171874261427395693950637096479,
+      "state": 169305194280580452107398914418710353329
+     },
+     "uinteger": 0
+    },
+    "state_digest": "f13aa49560770fe1a4d8bfa5d0caf7e773cd15b6adf918d1c0bf045ea3bf0074",
+    "synapses": 10768,
+    "weight_digest": "09bd68d59ec685e603cd3de7c7ed0eccc92eb407e4e672b99d609ecb3ea017a7",
+    "weight_histogram": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2288,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     5874,
+     2606,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "training_seconds": 0.32,
+  "evaluation_seconds": 0.96,
+  "training_firing_rate_hz": 14.93125,
+  "delivered_feedback_count": 18
+ }
+]
