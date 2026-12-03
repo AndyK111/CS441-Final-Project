@@ -1,12 +1,15 @@
 """Steer a cursor using two disjoint 16-contact arrays in a continuous SDK session."""
 
 from collections import Counter
-from dataclasses import asdict
+from collections.abc import Generator, Iterable
+from contextlib import closing
+from dataclasses import asdict, dataclass
+from itertools import count
 from math import atan2, cos, dist, floor, fsum, hypot, sin, tau
 from random import Random
 from statistics import mean
 
-from cl1_sim.electrode_io import FRAME_US, ElectrodeEvent, Phase, Pulse
+from cl1_sim.electrode_io import FRAME_US, ElectrodeEvent, ElectrodeRead, Phase, Pulse
 from cl1_sim.experiment.specification import CursorTrackingTest
 from cl1_sim.sdk import CultureSettings, open_electrodes
 
@@ -107,8 +110,32 @@ def move_cursor(cursor: Point, motor_counts: tuple[int, ...]) -> tuple[Point, in
     return (next_x, next_y), heading
 
 
-def run_cursor_tracking(settings: CultureSettings, task: CursorTrackingTest, condition: str, result: dict) -> None:
-    """Feed the cursor error to the culture, read its motor spikes, and repeat without resetting it.
+@dataclass(frozen=True)
+class TrackingTick:
+    """Record one feedback window after the culture has moved the cursor."""
+
+    tick: int
+    end_frame: int
+    target: Point
+    cursor: Point
+    sensory_heading: int | None
+    motor_heading: int | None
+    motor_counts: tuple[int, ...]
+    error_before: float
+    error_after: float
+
+
+TrackingSession = Generator[tuple[TrackingTick, list[Pulse], ElectrodeRead], None, None]
+
+
+def iterate_tracking_ticks(
+    settings: CultureSettings,
+    task: CursorTrackingTest,
+    condition: str,
+    *,
+    continuous: bool = False,
+) -> TrackingSession:
+    """Advance one continuous culture by one feedback window per iteration.
 
     @param settings: Culture layout and seed.
     @type settings: CultureSettings
@@ -116,14 +143,16 @@ def run_cursor_tracking(settings: CultureSettings, task: CursorTrackingTest, con
     @type task: CursorTrackingTest
     @param condition: Plastic or frozen weights.
     @type condition: str
-    @param result: Destination for the channel map, trajectory and selected raw events.
-    @type result: dict
+    @param continuous: Keep advancing the same culture until the caller closes the session.
+    @type continuous: bool
+    @return: Completed cursor steps with their scheduled pulses and SDK observations.
+    @rtype: TrackingSession
     @raise RuntimeError: If the SDK moves or drops a scheduled sensory pulse.
     """
     cursor: Point = (0.0, 0.0)
-    trajectory: list[dict] = []
+    ticks: Iterable[int] = count() if continuous else range(task.ticks)
     with open_electrodes(settings, freeze_frame=0 if condition == "frozen" else None) as client:
-        for tick in range(task.ticks):
+        for tick in ticks:
             start_frame: int = client.frame
             target: Point = target_position(task, tick)
             offset: Point = (target[0] - cursor[0], target[1] - cursor[1])
@@ -138,11 +167,37 @@ def run_cursor_tracking(settings: CultureSettings, task: CursorTrackingTest, con
             counts = Counter(spike.channel for spike in observation.spikes)
             motor_counts: tuple[int, ...] = tuple(counts[ch] for ch in MOTOR)
             cursor, heading = move_cursor(cursor, motor_counts)
-            trajectory.append(dict(
-                tick=tick, end_frame=client.frame, target=target, cursor=cursor,
-                sensory_heading=nearest_heading(*offset), motor_heading=heading,
-                motor_counts=motor_counts, error_before=hypot(*offset), error_after=dist(target, cursor),
-            ))
+            step = TrackingTick(
+                tick=tick,
+                end_frame=client.frame,
+                target=target,
+                cursor=cursor,
+                sensory_heading=nearest_heading(*offset),
+                motor_heading=heading,
+                motor_counts=motor_counts,
+                error_before=hypot(*offset),
+                error_after=dist(target, cursor),
+            )
+            yield step, pulses, observation
+
+
+def run_cursor_tracking(settings: CultureSettings, task: CursorTrackingTest, condition: str, result: dict) -> None:
+    """Collect completed feedback windows and summarize the culture's tracking error.
+
+    @param settings: Culture layout and seed.
+    @type settings: CultureSettings
+    @param task: Session length and target path.
+    @type task: CursorTrackingTest
+    @param condition: Plastic or frozen weights.
+    @type condition: str
+    @param result: Destination for the channel map, trajectory and selected raw events.
+    @type result: dict
+    @raise RuntimeError: If the SDK moves or drops a scheduled sensory pulse.
+    """
+    trajectory: list[dict] = []
+    with closing(iterate_tracking_ticks(settings, task, condition)) as session:
+        for step, pulses, observation in session:
+            trajectory.append(asdict(step))
             if "pulses" in result:
                 result["pulses"].extend(asdict(pulse) for pulse in pulses)
             if "spikes" in result:
