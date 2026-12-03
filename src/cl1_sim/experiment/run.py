@@ -15,7 +15,7 @@ from cl1_sim.experiment.tracking import run_cursor_tracking
 from cl1_sim.neurons import place_neurons
 from cl1_sim.sdk import CultureSettings
 
-MODEL_VERSION: str = "fixed-chamber-v1"
+MODEL_VERSION: str = "full-array-v1"
 
 
 def run_culture(spec: ExperimentSpec, settings: CultureSettings, condition: str) -> dict:

@@ -82,8 +82,11 @@ def export_tracking_results(runs: list[dict], output: Path) -> None:
         errors.plot(times, [row["error_after"] for row in trajectory], label=label)
         summary.append(dict(**identity, ticks=len(trajectory), **run["tracking"]))
         for time, row in zip(times, trajectory, strict=True):
-            votes = {f"motor_ch_{entry['motor']}": n for entry, n in
-                     zip(run["heading_map"], row["motor_counts"], strict=True)}
+            votes: dict[str, int] = {}
+            for heading, (entry, count) in enumerate(zip(run["heading_map"], row["motor_counts"], strict=True)):
+                # Older runs stored an individual contact count for each bearing.
+                column: str = f"motor_heading_{heading}" if "motor_channels" in entry else f"motor_ch_{entry['motor']}"
+                votes[column] = count
             samples.append(dict(
                 **identity, tick=row["tick"], end_seconds=time,
                 target_x=row["target"][0], target_y=row["target"][1],

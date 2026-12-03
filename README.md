@@ -17,7 +17,7 @@ Set `neuron_counts` in the TOML file. Cells are sampled uniformly across the sam
 [iterate_tracking_ticks](src/cl1_sim/experiment/tracking.py) runs the same loop for the viewer and the batch experiment.
 
 1. Every 40 simulated milliseconds, the current target bearing selects one sensory electrode. Close to the target the cue falls silent.
-2. Cleo records spikes from the motor contacts. Each spike votes for its contact’s fixed direction. The vector sum moves the cursor. Random motor probes encourage exploration early on, falling from 80% toward an 8% floor. The viewer marks probe ticks.
+2. All 59 active contacts have an assigned role: 16 sensory, 42 motor and one reinforcement. The 42 motor contacts form 16 directional groups of two or three. An exploratory pulse goes to every contact in the chosen group. Cleo records spikes across the groups. Each spike votes for its contact’s fixed direction. The vector sum moves the cursor. Random motor probes encourage exploration early on, falling from 80% toward an 8% floor. The viewer marks probe ticks.
 3. The environment measures how much **that move** changed the distance to the target, holding the target fixed for the comparison. It divides the improvement by the maximum step length and rounds to tenths. The resulting signed feedback is displayed immediately and delivered at the start of the next tick.
 4. In [the Brian2 circuit](src/cl1_sim/simulation.py), a motor spike shortly after a sensory spike tags their synapse. Positive feedback strengthens recently tagged connections. Negative feedback weakens them. The target advances, and the same circuit takes the next step.
 
@@ -31,7 +31,7 @@ uv run --locked python -m cl1_sim report runs/online --output runs/online/report
 uv run --locked pytest -q
 ```
 
-Each batch run lasts the specified number of ticks. Compare normal feedback (`plastic`), disabled weight updates (`frozen`), and opposite feedback polarity (`reversed`). Open **tracking.png** for the paths and distance curves. **tracking.csv** includes the exploratory contact index when a probe was used and the signed feedback earned on each move. A cursor parked at the origin scores a mean distance of 0.650 on the default orbit. Per-lap distance can rise as well as fall during learning.
+Each batch run lasts the specified number of ticks. Compare normal feedback (`plastic`), disabled weight updates (`frozen`), and opposite feedback polarity (`reversed`). Open **tracking.png** for the paths and distance curves. **tracking.csv** includes the exploratory heading index when a probe was used and the signed feedback earned on each move. A cursor parked at the origin scores a mean distance of 0.650 on the default orbit. Per-lap distance can rise as well as fall during learning.
 
 The [tracking specification](specs/tracking-demo.toml) controls the orbit and the culture. Earlier [separate-practice measurements](docs/reviews/synaptic-steering) and [classification results](data/neuron-count-v1) came from different protocols.
 

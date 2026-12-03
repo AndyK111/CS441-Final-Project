@@ -14,7 +14,6 @@ from cl1_sim.electrode_io import FRAME_US
 from cl1_sim.experiment.specification import CursorTrackingTest, read_specification
 from cl1_sim.experiment.tracking import (
     HEADINGS,
-    MOTOR,
     TICK_FRAMES,
     Point,
     TrackingObservation,
@@ -87,8 +86,8 @@ class TrackingWindow:
         arena.legend(loc="upper center", bbox_to_anchor=(0.5, -0.08), ncol=2, frameon=False)
 
         self.bars = self.motor.bar(range(HEADINGS), [0] * HEADINGS, color="#315d99")
-        self.motor.set(title="Motor spikes this tick", xlabel="Motor channel", ylabel="Detected spikes", ylim=(0, 4))
-        self.motor.set_xticks(range(0, HEADINGS, 2), labels=MOTOR[::2])
+        self.motor.set(title="Motor spikes this tick", xlabel="Motor heading (degrees)", ylabel="Detected spikes", ylim=(0, 4))
+        self.motor.set_xticks(range(0, HEADINGS, 2), labels=range(0, 360, 45))
         self.motor.yaxis.set_major_locator(MaxNLocator(integer=True))
         self.motor.spines[["right", "top"]].set_visible(False)
         self.status = figure.text(0.08, 0.15, "Ready")
