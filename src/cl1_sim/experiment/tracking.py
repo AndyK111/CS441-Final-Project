@@ -1,4 +1,4 @@
-"""Steer a cursor using two disjoint 16-contact arrays in a continuous SDK session."""
+"""Steer a cursor using the full active electrode array in a continuous SDK session."""
 
 from collections import Counter
 from collections.abc import Generator, Iterable
@@ -10,7 +10,7 @@ from random import Random
 from statistics import mean
 
 from cl1_sim.electrode_io import FRAME_US, ElectrodeEvent, ElectrodeRead, Phase, Pulse
-from cl1_sim.electrodes import MOTOR, REINFORCEMENT_CHANNEL, SENSORY
+from cl1_sim.electrodes import MOTOR_GROUPS, REINFORCEMENT_CHANNEL, SENSORY
 from cl1_sim.experiment.specification import CursorTrackingTest
 from cl1_sim.sdk import CultureSettings, SdkElectrodes, open_electrodes
 
@@ -67,7 +67,7 @@ def observe_heading(
     @type client: SdkElectrodes
     @param heading: Sensory cue or silence.
     @type heading: int | None
-    @param explore: Optional motor contact used for exploration this tick.
+    @param explore: Optional motor heading probed for exploration this tick.
     @type explore: int | None
     @param feedback: Signed reinforcement earned on the preceding tick.
     @type feedback: float
@@ -82,7 +82,8 @@ def observe_heading(
     if heading is not None:
         pulses.append(Pulse(client.frame + 100, SENSORY[heading], WAVEFORM))
     if explore is not None:
-        pulses.append(Pulse(client.frame + 200, MOTOR[explore], WAVEFORM))
+        for channel in MOTOR_GROUPS[explore]:
+            pulses.append(Pulse(client.frame + 200, channel, WAVEFORM))
 
     for pulse in pulses:
         client.send_pulse(pulse)
@@ -92,15 +93,15 @@ def observe_heading(
         raise RuntimeError("SDK pulse delivery differed from the requested schedule.")
 
     counts = Counter(spike.channel for spike in observation.spikes)
-    return tuple(counts[ch] for ch in MOTOR), pulses, observation
+    return tuple(sum(counts[channel] for channel in group) for group in MOTOR_GROUPS), pulses, observation
 
 
 def move_cursor(cursor: Point, counts: tuple[int, ...]) -> tuple[Point, int | None]:
-    """Sum fixed directional votes from the sixteen motor electrodes.
+    """Sum fixed directional votes from the sixteen motor headings.
 
     @param cursor: Current arena coordinates.
     @type cursor: Point
-    @param counts: Measured spikes per motor electrode.
+    @param counts: Total detected spikes per motor heading.
     @type counts: tuple[int, ...]
     @return: Next position and heading, or None for a zero vote.
     @rtype: tuple[Point, int | None]
@@ -224,7 +225,7 @@ def run_cursor_tracking(settings: CultureSettings, task: CursorTrackingTest, con
             if "spikes" in result:
                 result["spikes"].extend(asdict(spike) for spike in observation.spikes)
     result["heading_map"] = [
-        dict(degrees=360 * i / HEADINGS, sensory=SENSORY[i], motor=MOTOR[i]) for i in range(HEADINGS)
+        dict(degrees=360 * i / HEADINGS, sensory=SENSORY[i], motor_channels=MOTOR_GROUPS[i]) for i in range(HEADINGS)
     ]
     result["trajectory"] = trajectory
     result["tracking"] = dict(

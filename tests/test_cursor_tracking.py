@@ -1,15 +1,16 @@
 """Test fixed motor votes and learning through reward-modulated synapses."""
 import pytest
 
-from cl1_sim.electrodes import ACTIVE_CHANNELS
+from cl1_sim.electrodes import ACTIVE_CHANNELS, MOTOR_GROUPS, REINFORCEMENT_CHANNEL, SENSORY
 from cl1_sim.experiment.specification import CursorTrackingTest, read_tracking_test
-from cl1_sim.experiment.tracking import MOTOR, SENSORY, move_cursor, nearest_heading, target_position
+from cl1_sim.experiment.tracking import move_cursor, nearest_heading, target_position
 
 
 def test_readout_uses_only_motor_spikes() -> None:
     """Each motor spike votes for its fixed heading, and silence holds still."""
-    assert len(set(SENSORY + MOTOR)) == 32
-    assert set(SENSORY + MOTOR) <= set(ACTIVE_CHANNELS)
+    assigned = [*SENSORY, REINFORCEMENT_CHANNEL, *(pin for group in MOTOR_GROUPS for pin in group)]
+    assert sorted(assigned) == sorted(ACTIVE_CHANNELS)
+    assert len(MOTOR_GROUPS) == 16
     for heading in range(16):
         counts = tuple(int(i == heading) for i in range(16))
         position, decoded = move_cursor((0, 0), counts)

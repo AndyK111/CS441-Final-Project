@@ -23,7 +23,13 @@ def place_electrodes() -> NDArray[np.float64]:
     return offset_um + ELECTRODE_PITCH_UM * np.column_stack((columns, rows))
 
 
-# Both rings run counterclockwise from east. Each number is a physical SDK channel.
+# Heading indices run counterclockwise from east. Each number is a physical SDK channel.
 SENSORY = (60, 61, 54, 47, 39, 23, 14, 5, 3, 2, 9, 16, 24, 40, 49, 58)
-MOTOR = (59, 53, 45, 46, 38, 30, 22, 13, 11, 10, 18, 17, 25, 41, 50, 51)
+# Keep the original direction for each motor pin and pool nearby bearings in groups of two or three.
+MOTOR_GROUPS: tuple[tuple[int, ...], ...] = (
+    (52, 59), (44, 53), (36, 45, 62), (37, 46, 55),
+    (31, 38), (15, 29, 30), (21, 22, 28), (6, 13, 20),
+    (11, 12), (10, 19), (1, 8, 18), (17, 26),
+    (25, 32, 33), (34, 41, 48), (35, 42, 50), (43, 51, 57),
+)
 REINFORCEMENT_CHANNEL: int = 27  # Model-wide signed modulation.
