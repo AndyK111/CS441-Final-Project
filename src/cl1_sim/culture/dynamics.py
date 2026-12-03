@@ -7,6 +7,7 @@ import numpy as np
 
 from cl1_sim.culture.connectivity import initialize_spatial_synapses
 from cl1_sim.culture.geometry import CultureGeometry, initialize_neuron_group
+from cl1_sim.culture.plasticity import create_recurrent_synapse_model, set_plasticity_enabled
 
 
 @dataclass
@@ -24,6 +25,7 @@ def build_spiking_culture(
     connectivity_seed: int,
     background_seed: int,
     background_enabled: bool = True,
+    plasticity_enabled: bool = True,
 ) -> SpikingCulture:
     """Initialize a leaky integrate-and-fire network on a private simulation clock.
 
@@ -35,6 +37,8 @@ def build_spiking_culture(
     @type background_seed: int
     @param background_enabled: Enable spontaneous firing from tonic drive.
     @type background_enabled: bool
+    @param plasticity_enabled: Allow excitatory STDP during this run.
+    @type plasticity_enabled: bool
     @return: Culture initialized at rest, ready for current injection and recording.
     @rtype: SpikingCulture
     """
@@ -60,15 +64,8 @@ def build_spiking_culture(
         generator = np.random.default_rng(background_seed)
         neurons.background_current = generator.uniform(95, 170, len(neurons)) * b2.pA
 
-    synapses = b2.Synapses(
-        neurons,
-        neurons,
-        model="weight : volt",
-        on_pre="synaptic_current_post += weight * (200*pF)/(5*ms)",
-        delay=1 * b2.ms,
-        clock=clock,
-        codeobj_class=b2.NumpyCodeObject,
-    )
+    synapses = create_recurrent_synapse_model(neurons)
     initialize_spatial_synapses(synapses, connectivity_seed)
+    set_plasticity_enabled(synapses, plasticity_enabled)
     spikes = b2.SpikeMonitor(neurons, codeobj_class=b2.NumpyCodeObject)
     return SpikingCulture(b2.Network(neurons, synapses, spikes), neurons, synapses, spikes)

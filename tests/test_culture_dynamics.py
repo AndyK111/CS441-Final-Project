@@ -39,3 +39,21 @@ def test_delayed_excitation_triggers_target_and_inhibition_prevents_firing() -> 
         np.testing.assert_allclose(signed_current, 20 if excitatory else -20)
         culture.network.run(7 * b2.ms)
         assert culture.spikes.count[target] == expected_spikes
+
+
+def test_inhibition_delays_an_otherwise_spiking_target() -> None:
+    """Compare first-spike latency under identical drive with and without inhibition."""
+    latencies_ms: list[float] = []
+    for stimulate_inhibitor in (False, True):
+        geometry = generate_culture_geometry(20, 3, (10, 10, 10), 0.0)
+        culture = build_spiking_culture(geometry, 4, 5, False)
+        source, target = int(culture.synapses.i[0]), int(culture.synapses.j[0])
+        culture.neurons.v[target] = -50.2 * b2.mV
+        culture.neurons.external_current[target] = 160 * b2.pA
+        if stimulate_inhibitor:
+            culture.neurons.v[source] = -49 * b2.mV
+        culture.network.run(20 * b2.ms)
+        target_times = culture.spikes.spike_trains()[target]
+        assert len(target_times) > 0
+        latencies_ms.append(float(target_times[0] / b2.ms))
+    assert latencies_ms[1] > latencies_ms[0] + 1
