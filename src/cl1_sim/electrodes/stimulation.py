@@ -15,6 +15,7 @@ def calculate_current_coupling(
     neuron_positions_um: NDArray[np.float64],
     peak_fraction: float,
     decay_length_um: float,
+    contact_positions_um: NDArray[np.float64] | None = None,
 ) -> NDArray[np.float64]:
     """Calculate the fraction of electrode current received by each neuron.
 
@@ -24,6 +25,8 @@ def calculate_current_coupling(
     @type peak_fraction: float
     @param decay_length_um: Distance that reduces effective current by a factor of e.
     @type decay_length_um: float
+    @param contact_positions_um: SDK-indexed electrode coordinates, shared with the recorder.
+    @type contact_positions_um: NDArray[np.float64] | None
     @return: Coupling matrix indexed by neuron and position in ACTIVE_CHANNELS.
     @rtype: NDArray[np.float64]
     @raise ValueError: If coordinates, coupling fraction or decay length are invalid.
@@ -33,7 +36,8 @@ def calculate_current_coupling(
         raise ValueError("Use one finite (x, y, z) position per neuron.")
     if not 0 <= peak_fraction <= 1 or not np.isfinite(decay_length_um) or decay_length_um <= 0:
         raise ValueError("Use a coupling fraction in [0, 1] and a finite positive decay length.")
-    contacts = channel_positions_um()[list(ACTIVE_CHANNELS)]
+    layout = channel_positions_um() if contact_positions_um is None else contact_positions_um
+    contacts = layout[list(ACTIVE_CHANNELS)]
     distances_um = np.linalg.norm(positions[:, None, :] - contacts, axis=2)
     return peak_fraction * np.exp(-distances_um / decay_length_um)
 
@@ -56,6 +60,7 @@ class ElectrodeStimulator:
         culture: SpikingCulture,
         peak_fraction: float = 0.03,
         decay_length_um: float = 75.0,
+        contact_positions_um: NDArray[np.float64] | None = None,
     ) -> None:
         """Precompute spatial coupling and attach the current update to the culture.
 
@@ -65,6 +70,8 @@ class ElectrodeStimulator:
         @type peak_fraction: float
         @param decay_length_um: Exponential current decay length in micrometres.
         @type decay_length_um: float
+        @param contact_positions_um: SDK-indexed electrode coordinates.
+        @type contact_positions_um: NDArray[np.float64] | None
         @raise ValueError: If spatial coupling parameters are invalid.
         """
         self._neurons = culture.neurons
@@ -73,7 +80,7 @@ class ElectrodeStimulator:
             self._neurons.y[:] / b2.um,
             self._neurons.z[:] / b2.um,
         ))
-        self._coupling = calculate_current_coupling(positions_um, peak_fraction, decay_length_um)
+        self._coupling = calculate_current_coupling(positions_um, peak_fraction, decay_length_um, contact_positions_um)
         self._step_us: int = round(float(self._neurons.clock.dt / b2.us))
         self._phases: list[_ScheduledPhase] = []
         self._neurons.external_current = 0 * b2.uamp

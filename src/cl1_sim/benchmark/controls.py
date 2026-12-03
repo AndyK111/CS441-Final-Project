@@ -1,13 +1,16 @@
 """Bind paired control conditions to the same trial timing, decoder and evaluation protocol."""
 
 from dataclasses import replace
+from typing import Literal
 
-from cl1_sim.benchmark.task import RESPONSE_START, RESPONSE_STOP, TRIAL_FRAMES
+from cl1_sim.benchmark.calibration import DENSITY_READOUT, calibrate_readout
+from cl1_sim.benchmark.task import RESPONSE_START, RESPONSE_STOP, TRIAL_FRAMES, RestingReadout
 from cl1_sim.benchmark.training import TrainingFeedback, protocol_random, train_with_checkpoints
 from cl1_sim.benchmark.trial import (
     AMPLITUDE_UA, FEEDBACK_CHANNELS, INPUT_GROUPS, OUTPUT_GROUPS, PHASE_US, error_feedback_channels,
 )
 from cl1_sim.records.sweep import RunLedger, RunSettings
+from cl1_sim.electrodes.layout import COMPACT_PITCH_UM, DENSITY_PROTOCOL, culture_dimensions_um
 
 CONDITIONS = ("primary", "none", "replay", "frozen")
 
@@ -55,17 +58,18 @@ def select_feedback_rule(settings: RunSettings, ledger: RunLedger) -> TrainingFe
         primary.connection.close()
 
 
-def run_control_condition(settings: RunSettings, ledger: RunLedger) -> None:
+def run_control_condition(settings: RunSettings, ledger: RunLedger) -> Literal["calibration_failed"] | None:
     """Run baseline, training and frozen evaluation for one paired condition.
 
     @param settings: Paired run identity and budget.
     @type settings: RunSettings
     @param ledger: Persistent writer.
     @type ledger: RunLedger
+    @return: A terminal calibration outcome if either physical output fails its probe.
+    @rtype: Literal["calibration_failed"] | None
     @raise RuntimeError: If weights change in the fixed-weight control.
     """
     plasticity = settings.condition != "frozen"
-    rule = select_feedback_rule(settings, ledger)
     protocol: dict = \
     {
         "culture_um": [1000, 1000, 100], "sdk_frame_us": 40, "neural_step_us": 100,
@@ -77,9 +81,23 @@ def run_control_condition(settings: RunSettings, ledger: RunLedger) -> None:
         "pulse_lead_frames": 2, "training_plasticity": plasticity, "evaluation_plasticity": False,
         "feedback": settings.condition, "evaluation_feedback": False, "mapping_reversed": bool(settings.seed % 2),
     }
+    baseline: RestingReadout = RestingReadout()
+    if settings.protocol == DENSITY_PROTOCOL:
+        protocol.update(
+            culture_um=culture_dimensions_um(settings.neurons, settings.protocol),
+            contact_pitch_um=COMPACT_PITCH_UM,
+            output_groups={"A": DENSITY_READOUT.channels_a, "B": DENSITY_READOUT.channels_b},
+            decoder="positive spike counts above each output pair's resting mean",
+        )
     ledger.save_record("protocol", protocol)
-    train_with_checkpoints(settings, ledger, plasticity, rule)
+    if settings.protocol == DENSITY_PROTOCOL:
+        baseline, passed = calibrate_readout(settings, ledger)
+        if not passed:
+            return "calibration_failed"
+    rule = select_feedback_rule(settings, ledger)
+    train_with_checkpoints(settings, ledger, plasticity, rule, baseline)
     if not plasticity:
         states = ledger.read_records("state/")
         if len({state["weight_digest"] for state in states}) != 1:
             raise RuntimeError("The frozen training control changed synaptic weights.")
+    return None

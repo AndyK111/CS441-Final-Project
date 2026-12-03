@@ -24,11 +24,13 @@ class RecordedSpikes:
 class ElectrodeRecorder:
     """Detect new spikes on the active contacts of one culture."""
 
-    def __init__(self, culture: SpikingCulture) -> None:
+    def __init__(self, culture: SpikingCulture, contact_positions_um: NDArray[np.float64] | None = None) -> None:
         """Attach the Cleo probe before advancing the culture.
 
         @param culture: Initialized Brian2 culture with spatial coordinates.
         @type culture: SpikingCulture
+        @param contact_positions_um: SDK-indexed coordinates shared with stimulation.
+        @type contact_positions_um: NDArray[np.float64] | None
         @raise ValueError: If the culture has advanced or its clock differs from Cleo's.
         """
         if culture.network.t != 0 * b2.ms or culture.neurons.clock.dt != b2.defaultclock.dt:
@@ -44,8 +46,9 @@ class ElectrodeRecorder:
             recording_recall_cutoff=0.001,
             simulate_false_positives=False,
         )
+        layout = channel_positions_um() if contact_positions_um is None else contact_positions_um
         self._probe = Probe(
-            coords=channel_positions_um()[self._active_channels] * b2.um,
+            coords=layout[self._active_channels] * b2.um,
             signals=[signal],
             save_history=False,
         )

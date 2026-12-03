@@ -5,6 +5,7 @@ from pathlib import Path
 
 from cl1_sim.benchmark.controls import CONDITIONS, run_control_condition
 from cl1_sim.records.sweep import run_sweep
+from cl1_sim.electrodes.layout import DENSITY_PROTOCOL
 
 
 def main() -> None:
@@ -17,6 +18,7 @@ def main() -> None:
     parser.add_argument("--repetitions", type=int, default=8)
     parser.add_argument("--interval", type=int, default=4)
     parser.add_argument("--evaluation-trials", type=int, default=8)
+    parser.add_argument("--protocol", choices=("binary-v1", DENSITY_PROTOCOL), default="binary-v1")
     args = parser.parse_args()
     run_sweep(
         args.output,
@@ -27,6 +29,7 @@ def main() -> None:
         args.interval,
         args.evaluation_trials,
         run_control_condition,
+        protocol=args.protocol,
     )
 
 

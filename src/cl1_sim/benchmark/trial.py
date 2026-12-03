@@ -8,11 +8,12 @@ from random import Random
 import cl
 
 from cl1_sim.benchmark.task import (
-    RESPONSE_START, RESPONSE_STOP, TRIAL_FRAMES, Pattern, TrialScore, expected_output, score_output_counts,
+    RESPONSE_START, RESPONSE_STOP, TRIAL_FRAMES, Pattern, RestingReadout, TrialScore,
+    expected_output, score_output_counts,
 )
 
 INPUT_GROUPS = {"A": (18, 21), "B": (42, 45)}
-OUTPUT_GROUPS = {"A": (26, 29), "B": (34, 37)}
+OUTPUT_GROUPS = {"A": RestingReadout().channels_a, "B": RestingReadout().channels_b}
 FEEDBACK_CHANNELS = (10, 13, 17, 22, 41, 46, 50, 53)
 PHASE_US: int = 200
 AMPLITUDE_UA: float = 1.0
@@ -46,7 +47,33 @@ def error_feedback_channels(score: TrialScore, generator: Random) -> tuple[int, 
     return tuple(sorted(generator.sample(FEEDBACK_CHANNELS, ceil(4 * score.error))))
 
 
-def run_electrode_trial(device: cl.Neurons, pattern: Pattern, seed: int, feedback: FeedbackRule) -> TrialObservation:
+def count_output_spikes(
+    spikes: list[tuple[int, int]], start: int, stop: int, readout: RestingReadout,
+) -> tuple[int, int]:
+    """Count SDK detections on each output pair inside a half-open frame interval.
+
+    @param spikes: Absolute SDK frame and channel for each detection.
+    @type spikes: list[tuple[int, int]]
+    @param start: First frame included.
+    @type start: int
+    @param stop: First frame excluded.
+    @type stop: int
+    @param readout: Recording channel pairs used for this protocol.
+    @type readout: RestingReadout
+    @return: Raw counts from A and B.
+    @rtype: tuple[int, int]
+    """
+    channels: list[int] = [channel for frame, channel in spikes if start <= frame < stop]
+    return sum(ch in readout.channels_a for ch in channels), sum(ch in readout.channels_b for ch in channels)
+
+
+def run_electrode_trial(
+    device: cl.Neurons,
+    pattern: Pattern,
+    seed: int,
+    feedback: FeedbackRule,
+    baseline: RestingReadout = RestingReadout(),
+) -> TrialObservation:
     """Read a fixed-length trial and verify the SDK delivered each requested pulse.
 
     @param device: Open request-driven CL SDK device.
@@ -57,6 +84,8 @@ def run_electrode_trial(device: cl.Neurons, pattern: Pattern, seed: int, feedbac
     @type seed: int
     @param feedback: Rule choosing disturbance channels after the score is fixed.
     @type feedback: FeedbackRule
+    @param baseline: Fixed resting counts used for all decisions in this run.
+    @type baseline: RestingReadout
     @return: Public observations with absolute frames and both stimulation windows.
     @rtype: TrialObservation
     @raise RuntimeError: If committed channels or stimulus timing disagree with the protocol.
@@ -70,9 +99,8 @@ def run_electrode_trial(device: cl.Neurons, pattern: Pattern, seed: int, feedbac
     if input_pulses != [(start + 2, channel) for channel in inputs]:
         raise RuntimeError("Input pulse timestamps or channels differ from the trial protocol.")
     spikes = [(s.timestamp, s.channel) for s in response.spikes]
-    counts = [sum(t >= start + RESPONSE_START and ch in group for t, ch in spikes)
-              for group in OUTPUT_GROUPS.values()]
-    score = score_output_counts(expected_output(pattern, seed), *counts)
+    counts = count_output_spikes(spikes, start + RESPONSE_START, start + RESPONSE_STOP, baseline)
+    score = score_output_counts(expected_output(pattern, seed), *counts, baseline)
     channels = feedback(score)
     if channels:
         device.stim(cl.ChannelSet(*channels), wave)

@@ -5,7 +5,7 @@ CS 441 final project · Andy Kempf and Dominick Hudson
 How does neuron count affect the accuracy of a simulated neural culture and the number of training repetitions it takes for accuracy to stabilize? We will train cultures of different sizes to distinguish the same two electrical patterns.
 
 > [!NOTE]
-> The neuron-count experiment completed all 60 runs across three culture sizes and four conditions. The raw ledgers and 420 frozen evaluation checkpoints are ready for dataset review. [Dataset and verification report](docs/reviews/dataset/README.md)
+> The revised experiment holds neuron density fixed and checks whether both output regions can be read before training. [Calibration pilot](docs/reviews/readout/README.md) · [Original fixed-volume dataset review](docs/reviews/dataset/README.md)
 
 ## Local setup
 
@@ -48,9 +48,27 @@ flowchart LR
     style probe fill:#ccfbf1,stroke:#0f766e,color:#134e4a
 ```
 
+### Experiment driver
+
+Start at [`benchmark/run.py`](src/cl1_sim/benchmark/run.py). Its `main()` parses the command and calls the following functions in order.
+
+| Level | Entry point | Responsibility |
+| --- | --- | --- |
+| Experiment | [`run_sweep()`](src/cl1_sim/records/sweep.py) | Choose neuron count, seed and condition. Open or resume the run ledger. |
+| One condition | [`run_control_condition()`](src/cl1_sim/benchmark/controls.py) | Select geometry, validate the readout and bind the feedback rule. |
+| Training | [`train_with_checkpoints()`](src/cl1_sim/benchmark/training.py) | Alternate training blocks and frozen evaluations. |
+| One trial | [`run_electrode_trial()`](src/cl1_sim/benchmark/trial.py) | Present one cue, count output spikes and apply feedback. |
+| Simulator | [`CultureDataSource`](src/cl1_sim/bridge/source.py) | Own the Brian2 culture and Cleo electrodes inside the SDK producer. |
+
+Run a small fixed-density experiment with the command below. The protocol name forms part of the run ID. The CLI default, `binary-v1`, reproduces the original fixed-volume experiment.
+
+```sh
+uv run --locked python -m cl1_sim.benchmark.run --protocol constant-density-v2 --output runs/density-pilot --neurons 100 500 1000 --seeds 2 --conditions primary --repetitions 4 --interval 2 --evaluation-trials 4
+```
+
 ### Brian2
 
-Brian2 simulates spiking neurons and their synapses. Our model places excitatory and inhibitory neurons in a fixed 3D volume, favors nearby connections, and lets spike timing change their strength. [Brian2 plasticity example](https://brian2.readthedocs.io/en/stable/examples/synapses.STDP.html)
+Brian2 simulates spiking neurons and their synapses. Our model places excitatory and inhibitory neurons in a three-dimensional culture, favors nearby connections, and lets spike timing change their strength. [Brian2 plasticity example](https://brian2.readthedocs.io/en/stable/examples/synapses.STDP.html)
 
 ### Cleo
 
@@ -77,7 +95,7 @@ The default culture has 100 neurons. To select a size and a placement seed, set 
 
 ### Biological rationale
 
-In the model, nearby neurons are more likely to connect, and the timing of their spikes can change the strength of those connections. Adding neurons to the same volume gives each cell more potential neighbors. The resulting connections may help the culture distinguish the two patterns. The training protocol draws on DishBrain’s use of electrical feedback with living neuron cultures. [DishBrain study, Kagan et al. (2022)](https://doi.org/10.1016/j.neuron.2022.09.001)
+In the model, nearby neurons are more likely to connect, and the timing of their spikes can change the strength of those connections. The revised design adds neurons by increasing the culture area at a fixed depth and density. It measures how a larger network responds through the same central electrode array. Neurons near the culture boundary can still have fewer neighbors. The training protocol draws on DishBrain’s use of electrical feedback with living neuron cultures. [DishBrain study, Kagan et al. (2022)](https://doi.org/10.1016/j.neuron.2022.09.001)
 
 ### Hypotheses
 
@@ -96,20 +114,24 @@ Every neuron count will use the same **binary pattern discrimination** task. The
 
 | Input | Correct response in an example run |
 | --- | --- |
-| Pattern A stimulates input group A | Output group 1 records more spikes than output group 2 |
-| Pattern B stimulates input group B | Output group 2 records more spikes than output group 1 |
+| Pattern A stimulates input group A | Output group 1 rises further above its resting activity |
+| Pattern B stimulates input group B | Output group 2 rises further above its resting activity |
 
 The two output groups have equal size and are separate from the input electrodes. The assignment stays fixed within a run and swaps across seeds to balance any advantage from electrode placement.
+
+#### Readout calibration
+
+A frozen copy of each seeded culture measures resting activity. The program then stimulates each output pair directly ten times. Each pair must be identified correctly at least eight times. A failed check is recorded as `calibration_failed`. Training starts in a fresh copy of a passing culture with the decoder fixed. Report calibration pass counts at every size alongside training outcomes. [Calibration protocol](docs/reviews/readout/README.md)
 
 #### Training trial
 
 1. **Stimulate.** Present one input pattern.
-2. **Score.** Count output spikes in a fixed window after the stimulus and before feedback. The group with more spikes sets the prediction. Error is the fraction of spikes outside the expected group. A tie counts as incorrect with error 0.5, and silence counts as incorrect with error 1.
+2. **Score.** Count output spikes in a fixed window after the stimulus and before feedback. Subtract each group’s mean resting count and clip at zero. The group with more excess spikes sets the prediction. Error is the fraction of excess spikes outside the expected group. A tie counts as incorrect with error 0.5, and silence counts as incorrect with error 1.
 3. **Apply feedback.** After a wrong answer, deliver bounded random pulses scaled to the error. After a correct answer, skip the pulses. Allow the same recovery time before each new trial.
 
 ### Controls
 
-Compare neuron counts under the same feedback rule, with culture volume, electrode layout, and trial timing held fixed. The additional control runs help interpret the primary results.
+Compare neuron counts under the same feedback rule, with cell density, culture depth, electrode pitch, electrode placement relative to the center, and trial timing held fixed. The additional control runs help interpret the primary results.
 
 | Training condition | Synaptic weights | Feedback pulses |
 | --- | --- | --- |
@@ -128,9 +150,9 @@ The experiment compares **100, 500, and 1,000 neurons** using five independent s
 | Each run | Seed, neuron count, condition, settings, software versions, hardware, simulated time, wall-clock time, and completion status |
 | Network diagnostics | Synapse count, connections per neuron, firing rates, weight distributions, and rates of silence and ties |
 
-Measure accuracy before training and after fixed numbers of repetitions using balanced evaluation trials with feedback off and weights frozen. The approved protocol uses 48 training repetitions, evaluates every eight, and confirms stability over three consecutive checkpoint intervals. [Approved protocol](docs/reviews/benchmark/README.md#proposed-protocol-for-approval)
+Measure accuracy before training and after fixed numbers of repetitions using balanced evaluation trials with feedback off and weights frozen. The original benchmark used 48 training repetitions, evaluated every eight, and confirmed stability over three consecutive checkpoint intervals. The revised readout pilot checks the measurement before a new training sweep. [Original protocol](docs/reviews/benchmark/README.md#proposed-protocol-for-approval)
 
 For each neuron count, report **accuracy at plateau** and **training repetitions to plateau** for each seed. If a run ends before accuracy stabilizes, report its final accuracy and mark the plateau as unreached.
 
 > [!IMPORTANT]
-> Adding neurons to the same volume also increases the expected number of connections per neuron. Interpret any density effect with the measured connectivity of each run.
+> Report unreadable cultures separately. A calibration failure supplies no classification accuracy or training time. Accuracy among passing cultures describes that subset.

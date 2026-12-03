@@ -1,0 +1,16 @@
+neurons,seed,rest_a_spikes_400ms,rest_b_spikes_400ms,probe_a_correct_of_10,probe_b_correct_of_10,state
+100,2,10,9,1,8,calibration_failed
+100,3,7,17,1,6,calibration_failed
+100,4,5,17,6,4,calibration_failed
+100,5,5,2,8,1,calibration_failed
+100,6,8,29,8,4,calibration_failed
+500,2,77,64,6,2,calibration_failed
+500,3,8,5,5,2,calibration_failed
+500,4,35,71,2,9,calibration_failed
+500,5,109,94,1,3,calibration_failed
+500,6,72,63,4,7,calibration_failed
+1000,2,21,9,4,1,calibration_failed
+1000,3,29,101,7,2,calibration_failed
+1000,4,36,132,3,2,calibration_failed
+1000,5,108,126,0,3,calibration_failed
+1000,6,63,40,7,1,calibration_failed
