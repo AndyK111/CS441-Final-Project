@@ -9,7 +9,7 @@ def test_queued_pulses_keep_absolute_timestamps() -> None:
     from cl1_sim.sdk import open_electrodes
 
     waveform = (Phase(100, 1.5), Phase(100, -1.5))  # Each phase crosses a 40 µs frame.
-    settings = CultureSettings(100, 2, 1000, 40)
+    settings = CultureSettings(100, 2)
     with open_electrodes(settings) as client:
         client.send_pulse(Pulse(2, 18, waveform))
         client.send_pulse(Pulse(127, 18, waveform))

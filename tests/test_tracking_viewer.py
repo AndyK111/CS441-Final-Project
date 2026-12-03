@@ -12,7 +12,7 @@ from cl1_sim.viewer import TrackingWindow
 
 def test_live_view_matches_batch_and_releases_a_restarted_session() -> None:
     """Compare each rendered tick with its batch result and close during a second run."""
-    settings = CultureSettings(100, 2, 1000, 40)
+    settings = CultureSettings(100, 2)
     task = CursorTrackingTest(4, 2, 4)
     batch: dict = {}
     run_cursor_tracking(settings, task, "plastic", batch)
@@ -43,7 +43,7 @@ def test_live_view_matches_batch_and_releases_a_restarted_session() -> None:
 
 def test_continuous_view_preserves_the_culture_across_laps_until_stopped() -> None:
     """Change speed and duration mid-run and compare both laps with one longer experiment."""
-    settings = CultureSettings(100, 2, 1000, 40)
+    settings = CultureSettings(100, 2)
     expected: dict = {}
     run_cursor_tracking(settings, CursorTrackingTest(4, 0, 2), "plastic", expected)
     figure = Figure()

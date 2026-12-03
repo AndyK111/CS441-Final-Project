@@ -1,8 +1,6 @@
 # One lap with paired plastic and frozen copies of the same culture.
 neuron_counts = [100]
 seeds = [2]
-density_per_mm2 = 1000
-pitch_um = 40
 record = []
 
 [cursor_tracking]
