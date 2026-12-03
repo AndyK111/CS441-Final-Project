@@ -171,6 +171,8 @@ dependencies = [
     { name = "brian2" },
     { name = "cl-sdk" },
     { name = "cleosim" },
+    { name = "matplotlib" },
+    { name = "numpy" },
 ]
 
 [package.dev-dependencies]
@@ -183,6 +185,8 @@ requires-dist = [
     { name = "brian2", specifier = "==2.11.0" },
     { name = "cl-sdk", specifier = "==1.0.0" },
     { name = "cleosim", specifier = "==0.20.1" },
+    { name = "matplotlib", specifier = "==3.11.2" },
+    { name = "numpy", specifier = "==2.5.5" },
 ]
 
 [package.metadata.requires-dev]
