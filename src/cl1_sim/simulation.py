@@ -11,7 +11,7 @@ from cleo.utilities import set_seed
 from numpy.typing import NDArray
 
 from cl1_sim.electrode_io import FRAME_US, ElectrodeEvent, Pulse
-from cl1_sim.electrodes import ACTIVE_CHANNELS
+from cl1_sim.electrodes import ACTIVE_CHANNELS, REINFORCEMENT_CHANNEL
 
 
 def cleo_coordinates(xy_um: NDArray[np.float64]) -> b2.Quantity:
@@ -26,7 +26,7 @@ def cleo_coordinates(xy_um: NDArray[np.float64]) -> b2.Quantity:
 
 
 def build_neurons(xy_um: NDArray[np.float64], generator: np.random.Generator) -> b2.NeuronGroup:
-    """Create leaky integrate-and-fire cells with a fixed mix of excitatory and inhibitory cells.
+    """Create leaky integrate-and-fire cells for the sensory and motor populations.
 
     @param xy_um: Planar cell locations in micrometers.
     @type xy_um: NDArray[np.float64]
@@ -40,7 +40,6 @@ def build_neurons(xy_um: NDArray[np.float64], generator: np.random.Generator) ->
         """
         dv/dt = (bias + electrode_drive - v) / (10*ms) : 1 (unless refractory)
         bias : 1 (constant)
-        excitatory : boolean (constant)
         electrode_drive : 1
         """,
         threshold="v >= 1",
@@ -49,49 +48,38 @@ def build_neurons(xy_um: NDArray[np.float64], generator: np.random.Generator) ->
         method="exact",
     )
     assign_coords(neurons, cleo_coordinates(xy_um))
-    neurons.excitatory = generator.permutation(len(xy_um)) < round(0.8 * len(xy_um))
-    neurons.bias = generator.uniform(0.75, 1.05, len(xy_um))
-    neurons.v = generator.uniform(0, 0.8, len(xy_um))
+    neurons.bias = generator.uniform(0, 0.02, len(xy_um))
     return neurons
 
 
-def connect_neurons(neurons: b2.NeuronGroup, freeze_frame: int | None) -> b2.Synapses:
-    """Connect nearby cells preferentially and apply bounded excitatory spike-timing plasticity.
+def connect_neurons(neurons: b2.NeuronGroup) -> b2.Synapses:
+    """Tag synapses when a motor spike follows a sensory spike within eight milliseconds.
 
     @param neurons: Cells with planar coordinates and assigned types.
     @type neurons: brian2.NeuronGroup
-    @param freeze_frame: Absolute frame at which weight updates stop, or None for ongoing learning.
-    @type freeze_frame: int | None
-    @return: Directed synapses with 1 ms transmission delay.
+    @return: Directed synapses with a 0.5 ms transmission delay.
     @rtype: brian2.Synapses
     """
+    # A weak, random projection connects each sensory cell to every motor cell.
     synapses = b2.Synapses(
         neurons,
         neurons,
         model="""
         weight : 1
-        freeze_time : second (shared)
-        dpre_trace/dt = -pre_trace / (20*ms) : 1 (event-driven)
-        dpost_trace/dt = -post_trace / (20*ms) : 1 (event-driven)
+        last_input : second
+        eligible : 1
+        tag_time : second
         """,
-        on_pre="""
-        v_post += (2 * int(excitatory_pre) - 1) * weight
-        pre_trace += 0.005
-        weight = clip(weight + int(excitatory_pre) * int(t < freeze_time) * post_trace, 0, 0.25)
-        """,
+        on_pre="v_post += weight\nlast_input = t",
         on_post="""
-        post_trace -= 0.00525
-        weight = clip(weight + int(excitatory_pre) * int(t < freeze_time) * pre_trace, 0, 0.25)
+        eligible = int(t - last_input < 8*ms)
+        tag_time = t
         """,
-        delay=1 * b2.ms,
+        delay=0.5 * b2.ms,
     )
-    synapses.connect(
-        condition="i != j",
-        p="0.2 * exp(-sqrt((x_pre - x_post)**2 + (y_pre - y_post)**2) / (100*um))",
-    )
-    synapses.weight = 0.08
-    stop_us: float = np.inf if freeze_frame is None else freeze_frame * FRAME_US
-    synapses.freeze_time = stop_us * b2.us
+    synapses.connect(condition="i < 16 and j >= 16")
+    synapses.weight = "0.2 + 0.2 * rand()"
+    synapses.last_input = -1 * b2.second
     return synapses
 
 
@@ -121,9 +109,12 @@ class ElectrodeSimulation:
         b2.seed(seed)
         set_seed(seed)
         self.neurons = build_neurons(neurons_xy_um, np.random.default_rng(seed))
-        self.synapses = connect_neurons(self.neurons, freeze_frame)
+        self.synapses = connect_neurons(self.neurons)
+        self.freeze_frame = freeze_frame
+        self.feedback_by_frame: dict[int, float] = {}
         distance_um = np.linalg.norm(neurons_xy_um[:, None, :] - contacts_xy_um, axis=2)
-        self.coupling = 80 * np.exp(-distance_um / 75)  # Normalized voltage drive per µA.
+        pitch_um = float(np.linalg.norm(contacts_xy_um[1] - contacts_xy_um[0]))
+        self.coupling = 80 * np.exp(-(distance_um / (0.18 * pitch_um)) ** 2)  # Normalized voltage drive per µA.
         self.pending_currents: dict[int, dict[int, float]] = defaultdict(dict)
         self.frame: int = 0
         self.drive_active: bool = False
@@ -132,7 +123,7 @@ class ElectrodeSimulation:
         self.instrument = CLSimulator(self.network)
         self.probe = Probe(
             coords=cleo_coordinates(contacts_xy_um[list(ACTIVE_CHANNELS)]),
-            signals=[MultiUnitActivity(name="spikes", simulate_false_positives=False, r_noise_floor=80 * b2.um)],
+            signals=[MultiUnitActivity(name="spikes", simulate_false_positives=False, r_noise_floor=0.45 * pitch_um * b2.um)],
             save_history=False,
         )
         self.instrument.inject(self.probe, self.neurons)
@@ -147,6 +138,10 @@ class ElectrodeSimulation:
         """
         if pulse.channel not in ACTIVE_CHANNELS or pulse.frame < self.frame:
             raise ValueError("A pulse requires an active channel and an unprocessed frame.")
+        if pulse.channel == REINFORCEMENT_CHANNEL:
+            self.feedback_by_frame[pulse.frame] = pulse.phases[0].current_ua
+            return
+
         start_us: int = pulse.frame * FRAME_US
         for phase in pulse.phases:
             end_us: int = start_us + phase.duration_us
@@ -158,6 +153,15 @@ class ElectrodeSimulation:
 
     def apply_electrode_drive(self) -> None:
         """Apply the currents scheduled for this Brian2 step and clear drive after the pulse."""
+        # A single signed outcome modulates only recently coactive synapses.
+        if self.frame in self.feedback_by_frame:
+            outcome = self.feedback_by_frame.pop(self.frame)
+            if self.freeze_frame is None or self.frame < self.freeze_frame:
+                recent = self.network.t - self.synapses.tag_time[:] < 40 * b2.ms
+                change = 1.1 * outcome * self.synapses.eligible[:] * recent
+                self.synapses.weight = np.clip(self.synapses.weight[:] + change, 0.0, 1.8)
+            self.synapses.eligible = 0
+
         currents = self.pending_currents.pop(self.frame, {})
         if currents:
             self.neurons.electrode_drive = sum(self.coupling[:, ch] * current for ch, current in currents.items())

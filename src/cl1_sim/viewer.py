@@ -3,6 +3,7 @@
 from collections import deque
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
+from threading import Event
 
 import matplotlib.pyplot as plt
 from matplotlib.backend_bases import MouseEvent
@@ -45,7 +46,7 @@ class TrackingWindow:
         @type settings: CultureSettings
         @param task: Target motion and session length.
         @type task: CursorTrackingTest
-        @param condition: Plastic or frozen weights.
+        @param condition: Normal reward, frozen weights or reversed reward.
         @type condition: str
         @param continuous: Initial setting for running past the specification's tick limit.
         @type continuous: bool
@@ -60,6 +61,8 @@ class TrackingWindow:
         self.settings = settings
         self.condition = condition
         self.path: deque[Point] = deque(maxlen=500)  # Recent positions shown in the live trail.
+        self.checkpoints: list[dict[str, int]] = []
+        self.cancel_practice = Event()
         self.stop_requested: bool = False
         self.worker = ThreadPoolExecutor(max_workers=1)
         self.session: TrackingSession | None = None
@@ -135,6 +138,7 @@ class TrackingWindow:
         @type event: MouseEvent
         """
         if self.session is not None:
+            self.cancel_practice.set()
             self.stop_requested = True
             self.button.label.set_text("Stopping…")
             self.button.set_active(False)
@@ -143,9 +147,18 @@ class TrackingWindow:
         self.stop_requested = False
         self.reset_plot()
         # The viewer owns the stopping decision so Continuous can change during a run.
-        self.session = iterate_tracking_ticks(self.settings, self.task, self.condition, continuous=True)
+        self.checkpoints.clear()
+        self.cancel_practice.clear()
+        self.session = iterate_tracking_ticks(
+            self.settings,
+            self.task,
+            self.condition,
+            continuous=True,
+            checkpoints=self.checkpoints,
+            stop=self.cancel_practice,
+        )
         self.pending = self.worker.submit(next, self.session, None)
-        self.status.set_text("Calibrating the 16 directions…")
+        self.status.set_text("Training synapses on 256 practice moves…")
         self.button.label.set_text("Stop")
         self.figure.canvas.draw_idle()
         self.timer.start()
@@ -174,6 +187,12 @@ class TrackingWindow:
 
     def show_completed_tick(self) -> None:
         """Draw the next observation when ready and request the following window."""
+        if len(self.path) == 1 and self.checkpoints and self.session is not None:
+            score = self.checkpoints[-1]
+            message = f"Practice {score['trials']}/256     Unassisted bearings {score['correct']}/16"
+            if self.status.get_text() != message:
+                self.status.set_text(message)
+                self.figure.canvas.draw_idle()
         if self.pending is None or not self.pending.done() or self.session is None:
             return
         try:
@@ -202,6 +221,7 @@ class TrackingWindow:
         self.timer.stop()
         if self.session is not None:
             self.worker.submit(self.session.close)
+        self.cancel_practice.set()
         self.worker.shutdown(wait=True)
 
 
@@ -210,7 +230,7 @@ def watch_cursor_tracking(specification: Path, condition: str, continuous: bool 
 
     @param specification: Path to the tracking TOML file.
     @type specification: Path
-    @param condition: Plastic or frozen weights.
+    @param condition: Normal reward, frozen weights or reversed reward.
     @type condition: str
     @param continuous: Start with the tick limit disabled.
     @type continuous: bool

@@ -5,13 +5,13 @@ from collections.abc import Generator, Iterable
 from contextlib import closing
 from dataclasses import asdict, dataclass
 from itertools import count
-from math import atan2, cos, dist, floor, hypot, sin, tau
+from math import atan2, cos, dist, floor, fsum, hypot, sin, tau
 from random import Random
 from statistics import mean
-
-import numpy as np
+from threading import Event
 
 from cl1_sim.electrode_io import FRAME_US, ElectrodeEvent, ElectrodeRead, Phase, Pulse
+from cl1_sim.electrodes import MOTOR, REINFORCEMENT_CHANNEL, SENSORY
 from cl1_sim.experiment.specification import CursorTrackingTest
 from cl1_sim.sdk import CultureSettings, SdkElectrodes, open_electrodes
 
@@ -19,9 +19,6 @@ Point = tuple[float, float]
 HEADINGS: int = 16
 ANGLE_STEP: float = tau / HEADINGS
 UNIT_VECTORS: tuple[Point, ...] = tuple((cos(i * ANGLE_STEP), sin(i * ANGLE_STEP)) for i in range(HEADINGS))
-# Both rings run counterclockwise from east. Each number is a physical SDK channel.
-SENSORY = (60, 61, 54, 47, 39, 23, 14, 5, 3, 2, 9, 16, 24, 40, 49, 58)
-MOTOR = (59, 53, 45, 46, 38, 30, 22, 13, 11, 10, 18, 17, 25, 41, 50, 51)
 TICK_FRAMES = 1000
 WAVEFORM = (Phase(160, 2.0), Phase(160, -2.0))
 TARGET_RADIUS: float = 0.65  # Arena coordinates run from -1 to +1 on both axes.
@@ -59,25 +56,37 @@ def target_position(task: CursorTrackingTest, tick: int) -> Point:
     return TARGET_RADIUS * cos(angle), TARGET_RADIUS * sin(angle)
 
 
-def observe_heading(client: SdkElectrodes, heading: int | None) -> tuple[tuple[int, ...], list[Pulse], ElectrodeRead]:
-    """Pulse one sensory contact and count the motor spikes in the following window.
+def observe_heading(
+    client: SdkElectrodes,
+    heading: int | None,
+    explore: int | None = None,
+    feedback: float = 0.0,
+) -> tuple[tuple[int, ...], list[Pulse], ElectrodeRead]:
+    """Apply pending reinforcement, present a sensory cue and observe motor spikes.
 
-    @param client: Open SDK session with a running culture.
+    @param client: Running SDK culture.
     @type client: SdkElectrodes
-    @param heading: Sensory ring index, or None for silence.
+    @param heading: Sensory cue or silence.
     @type heading: int | None
-    @return: Motor counts, issued pulses and observed events for this tick.
+    @param explore: Optional motor contact to stimulate during practice.
+    @type explore: int | None
+    @param feedback: Signed progress on the previous practice trial.
+    @type feedback: float
+    @return: Counts in motor order, issued pulses and recorded events.
     @rtype: tuple[tuple[int, ...], list[Pulse], ElectrodeRead]
-    @raise RuntimeError: When delivery differs from the requested schedule.
+    @raise RuntimeError: If a stimulation command is lost or delayed.
     """
     pulses: list[Pulse] = []
+    if feedback:
+        waveform = (Phase(160, feedback), Phase(160, -feedback))
+        pulses.append(Pulse(client.frame + 5, REINFORCEMENT_CHANNEL, waveform))
     if heading is not None:
-        # Repeat the cue four times within the 40 ms observation window.
-        for delay in (75, 325, 575, 825):
-            pulse = Pulse(client.frame + delay, SENSORY[heading], WAVEFORM)
-            client.send_pulse(pulse)
-            pulses.append(pulse)
+        pulses.append(Pulse(client.frame + 100, SENSORY[heading], WAVEFORM))
+    if explore is not None:
+        pulses.append(Pulse(client.frame + 200, MOTOR[explore], WAVEFORM))
 
+    for pulse in pulses:
+        client.send_pulse(pulse)
     observation = client.read_frames(TICK_FRAMES)
     expected = tuple(ElectrodeEvent(p.frame, p.channel) for p in pulses)
     if tuple(sorted(observation.delivered)) != expected:
@@ -87,52 +96,89 @@ def observe_heading(client: SdkElectrodes, heading: int | None) -> tuple[tuple[i
     return tuple(counts[ch] for ch in MOTOR), pulses, observation
 
 
-def calibrate_motor_patterns(client: SdkElectrodes, seed: int) -> np.ndarray:
-    """Measure the typical motor response to each known direction and to silence.
-
-    @param client: Live culture used for both calibration and tracking.
-    @type client: SdkElectrodes
-    @param seed: Seed for the order of calibration cues.
-    @type seed: int
-    @return: One average motor spike pattern per cue, with silence in the last row.
-    @rtype: numpy.ndarray
-    """
-    patterns = np.zeros((HEADINGS + 1, len(MOTOR)))
-    generator = Random(seed)
-    cues = list(range(HEADINGS + 1))
-
-    # Shuffle each pass to vary the preceding cue.
-    for _ in range(4):
-        generator.shuffle(cues)
-        for cue in cues:
-            heading = None if cue == HEADINGS else cue
-            counts, _, _ = observe_heading(client, heading)
-            patterns[cue] += counts
-    return patterns / 4
-
-
-def move_cursor(cursor: Point, counts: tuple[int, ...], patterns: np.ndarray) -> tuple[Point, int | None]:
-    """Take a fixed step toward the calibration pattern closest to the motor spikes.
+def move_cursor(cursor: Point, counts: tuple[int, ...]) -> tuple[Point, int | None]:
+    """Sum fixed directional votes from the sixteen motor electrodes.
 
     @param cursor: Current arena coordinates.
     @type cursor: Point
-    @param counts: Spikes measured on the motor ring.
+    @param counts: Measured spikes per motor electrode.
     @type counts: tuple[int, ...]
-    @param patterns: Average motor counts for the sixteen directions and silence.
-    @type patterns: numpy.ndarray
-    @return: Updated position and decoded direction, or None at rest.
+    @return: Next position and heading, or None for a zero vote.
     @rtype: tuple[Point, int | None]
     """
-    # The decoder sees only electrode counts. Silence or an ambiguous match holds position.
-    distances = np.linalg.norm(patterns - counts, axis=1)
-    best = int(np.argmin(distances))
-    if not any(counts) or best == HEADINGS or np.count_nonzero(distances == distances[best]) > 1:
+    x_vote: float = fsum(n * x for n, (x, _) in zip(counts, UNIT_VECTORS, strict=True))
+    y_vote: float = fsum(n * y for n, (_, y) in zip(counts, UNIT_VECTORS, strict=True))
+    heading = nearest_heading(x_vote, y_vote)
+    if heading is None:
         return cursor, None
 
-    dx, dy = UNIT_VECTORS[best]
+    dx, dy = UNIT_VECTORS[heading]
     x = max(-1.0, min(1.0, cursor[0] + MAX_STEP * dx))
     y = max(-1.0, min(1.0, cursor[1] + MAX_STEP * dy))
-    return (x, y), best
+    return (x, y), heading
+
+
+def test_bearings(client: SdkElectrodes) -> int:
+    """Count unassisted responses within one heading of the target across all 16 cues.
+
+    @param client: Culture under evaluation with no motor probes or reward.
+    @type client: SdkElectrodes
+    @return: Number of correct bearings out of sixteen.
+    @rtype: int
+    """
+    correct: int = 0
+    for cue in range(HEADINGS):
+        counts, _, _ = observe_heading(client, cue)
+        _, heading = move_cursor((0.0, 0.0), counts)
+        if heading is not None and (heading - cue) % HEADINGS in (0, 1, HEADINGS - 1):
+            correct += 1
+    return correct
+
+
+def practice_movements(
+    client: SdkElectrodes,
+    seed: int,
+    reverse_reward: bool,
+    checkpoints: list[dict[str, int]],
+    stop: Event | None,
+) -> None:
+    """Let each cue elicit exploratory moves and reinforce the resulting progress.
+
+    @param client: Live culture that will later follow the target.
+    @type client: SdkElectrodes
+    @param seed: Reproducible order of exploratory trials.
+    @type seed: int
+    @param reverse_reward: Reverse feedback polarity for the causal control.
+    @type reverse_reward: bool
+    @param checkpoints: Append-only record of unassisted bearing scores.
+    @type checkpoints: list[dict[str, int]]
+    @param stop: Optional request to end practice early.
+    @type stop: Event | None
+    """
+    # Balance exploration across headings. Every target receives every possible probe.
+    trials: list[tuple[int, int]] = [(cue, probe) for cue in range(HEADINGS) for probe in range(HEADINGS)]
+    Random(seed).shuffle(trials)
+
+    feedback: float = 0.0
+    checkpoints.append(dict(trials=0, correct=test_bearings(client)))
+
+    for trial, (cue, probe) in enumerate(trials, start=1):
+        if stop is not None and stop.is_set():
+            return
+        counts, _, _ = observe_heading(client, cue, probe, feedback)
+        position, _ = move_cursor((0.0, 0.0), counts)
+
+        # Score the movement that actually occurred against a stationary unit-radius target.
+        progress: float = (1.0 - dist(position, UNIT_VECTORS[cue])) / MAX_STEP
+        feedback = round(max(-1.0, min(1.0, progress)), 1)
+        if reverse_reward:
+            feedback = -feedback
+
+        # Apply the pending outcome before testing the current weights without assistance.
+        if trial % 64 == 0:
+            observe_heading(client, None, feedback=feedback)
+            feedback = 0.0
+            checkpoints.append(dict(trials=trial, correct=test_bearings(client)))
 
 
 @dataclass(frozen=True)
@@ -159,6 +205,8 @@ def iterate_tracking_ticks(
     condition: str,
     *,
     continuous: bool = False,
+    checkpoints: list[dict[str, int]] | None = None,
+    stop: Event | None = None,
 ) -> TrackingSession:
     """Advance one continuous culture by one feedback window per iteration.
 
@@ -166,10 +214,14 @@ def iterate_tracking_ticks(
     @type settings: CultureSettings
     @param task: Session length and target path.
     @type task: CursorTrackingTest
-    @param condition: Plastic or frozen weights.
+    @param condition: Normal reward, frozen weights or reversed reward.
     @type condition: str
     @param continuous: Keep advancing the same culture until the caller closes the session.
     @type continuous: bool
+    @param checkpoints: Optional destination for unassisted bearing scores.
+    @type checkpoints: list[dict[str, int]] | None
+    @param stop: Viewer cancellation during practice.
+    @type stop: Event | None
     @return: Completed cursor steps with their scheduled pulses and SDK observations.
     @rtype: TrackingSession
     @raise RuntimeError: If the SDK moves or drops a scheduled sensory pulse.
@@ -177,7 +229,10 @@ def iterate_tracking_ticks(
     cursor: Point = (0.0, 0.0)
     ticks: Iterable[int] = count() if continuous else range(task.ticks)
     with open_electrodes(settings, freeze_frame=0 if condition == "frozen" else None) as client:
-        patterns = calibrate_motor_patterns(client, settings.seed)
+        scores = [] if checkpoints is None else checkpoints
+        practice_movements(client, settings.seed, condition == "reversed", scores, stop)
+        if stop is not None and stop.is_set():
+            return
 
         for tick in ticks:
             # Measure the direction from the cursor to the current target.
@@ -187,7 +242,7 @@ def iterate_tracking_ticks(
 
             # Send the cue through the culture, then move from its measured spikes.
             motor_counts, pulses, observation = observe_heading(client, cue)
-            cursor, heading = move_cursor(cursor, motor_counts, patterns)
+            cursor, heading = move_cursor(cursor, motor_counts)
 
             step = TrackingTick(
                 tick=tick,
@@ -210,14 +265,15 @@ def run_cursor_tracking(settings: CultureSettings, task: CursorTrackingTest, con
     @type settings: CultureSettings
     @param task: Session length and target path.
     @type task: CursorTrackingTest
-    @param condition: Plastic or frozen weights.
+    @param condition: Normal reward, frozen weights or reversed reward.
     @type condition: str
     @param result: Destination for the channel map, trajectory and selected raw events.
     @type result: dict
     @raise RuntimeError: If the SDK moves or drops a scheduled sensory pulse.
     """
     trajectory: list[dict] = []
-    with closing(iterate_tracking_ticks(settings, task, condition)) as session:
+    result["practice"] = []
+    with closing(iterate_tracking_ticks(settings, task, condition, checkpoints=result["practice"])) as session:
         for step, pulses, observation in session:
             trajectory.append(asdict(step))
             if "pulses" in result:

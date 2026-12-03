@@ -1,7 +1,4 @@
-"""Check tracking directions and the calibrated motor decoder."""
-from math import cos, sin, tau
-
-import numpy as np
+"""Test fixed motor votes and learning through reward-modulated synapses."""
 import pytest
 
 from cl1_sim.electrodes import ACTIVE_CHANNELS
@@ -10,14 +7,14 @@ from cl1_sim.experiment.tracking import MOTOR, SENSORY, move_cursor, nearest_hea
 
 
 def test_readout_uses_only_motor_spikes() -> None:
-    """A matching motor pattern selects its calibrated direction, and silence holds still."""
+    """Each motor spike votes for its fixed heading, and silence holds still."""
     assert len(set(SENSORY + MOTOR)) == 32
     assert set(SENSORY + MOTOR) <= set(ACTIVE_CHANNELS)
-    patterns = np.vstack([np.eye(16), np.zeros(16)])
     for heading in range(16):
-        position, decoded = move_cursor((0, 0), tuple(patterns[heading]), patterns)
+        counts = tuple(int(i == heading) for i in range(16))
+        position, decoded = move_cursor((0, 0), counts)
         assert decoded == nearest_heading(*position) == heading
-    assert move_cursor((0, 0), (0,) * 16, patterns) == ((0, 0), None)
+    assert move_cursor((0, 0), (0,) * 16) == ((0, 0), None)
 
 
 def test_target_paths_and_invalid_settings() -> None:
@@ -42,3 +39,8 @@ def test_live_motor_readout_follows_a_moving_target() -> None:
     # A cursor at the center stays 0.65 units away throughout this orbit.
     assert result["tracking"]["mean_distance"] < 0.15
     assert len(result["trajectory"]) == 96
+    assert result["practice"][-1]["correct"] >= result["practice"][0]["correct"] + 8
+
+    frozen: dict = {}
+    run_cursor_tracking(CultureSettings(100, 2, 1000, 40), CursorTrackingTest(96, 0, 96), "frozen", frozen)
+    assert frozen["tracking"]["mean_distance"] > result["tracking"]["mean_distance"] + 0.3

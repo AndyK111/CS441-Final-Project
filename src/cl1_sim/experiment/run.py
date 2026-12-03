@@ -14,7 +14,7 @@ from cl1_sim.experiment.tracking import run_cursor_tracking
 from cl1_sim.neurons import place_neurons
 from cl1_sim.sdk import CultureSettings
 
-MODEL_VERSION: str = "tracking-spatial-v1"
+MODEL_VERSION: str = "reward-steering-v1"
 
 
 def run_culture(spec: ExperimentSpec, settings: CultureSettings, condition: str) -> dict:
@@ -24,7 +24,7 @@ def run_culture(spec: ExperimentSpec, settings: CultureSettings, condition: str)
     @type spec: ExperimentSpec
     @param settings: One combination of neuron count and seed.
     @type settings: CultureSettings
-    @param condition: Plastic or frozen synaptic weights.
+    @param condition: Normal reward, frozen weights or reversed reward.
     @type condition: str
     @return: JSON-compatible run document.
     @rtype: dict
@@ -33,7 +33,7 @@ def run_culture(spec: ExperimentSpec, settings: CultureSettings, condition: str)
     for measurement in spec.record:
         result[measurement] = []
     if "layout" in spec.record:
-        neurons = place_neurons(settings.neuron_count, settings.density_per_mm2, settings.seed)
+        neurons = place_neurons(settings.neuron_count, settings.density_per_mm2, settings.seed, settings.pitch_um)
         electrodes = place_electrodes(neurons.width_um, settings.pitch_um)
         result["layout"] = dict(
             width_um=neurons.width_um,
@@ -82,10 +82,10 @@ def run_experiment(spec_path: Path, output: Path) -> None:
     output.mkdir(parents=True, exist_ok=True)
     publish_file(output / "specification.toml", contents)
 
-    # Compare plastic and frozen copies of each seeded layout.
+    # Compare the learning rule with matched frozen and reversed-reward controls.
     for count, seed in product(spec.neuron_counts, spec.seeds):
         settings = CultureSettings(count, seed, spec.density_per_mm2, spec.pitch_um)
-        for condition in ("plastic", "frozen"):
+        for condition in ("plastic", "frozen", "reversed"):
             path = output / f"n{count}-seed{seed}-{condition}.json"
             if path.exists():
                 result = json.loads(path.read_bytes())

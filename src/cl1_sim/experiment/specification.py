@@ -84,7 +84,7 @@ def read_specification(contents: bytes) -> ExperimentSpec:
     for key in ("neuron_counts", "seeds", "record"):
         if not isinstance(document[key], list):
             raise ValueError(f"{key} must be an array.")
-    counts = tuple(integer_value(n, 1, "neuron_counts") for n in document["neuron_counts"])
+    counts = tuple(integer_value(n, 32, "neuron_counts") for n in document["neuron_counts"])
     seeds = tuple(integer_value(s, 0, "seeds") for s in document["seeds"])
     if not counts or not seeds or max(seeds) > 2**32 - 1:
         raise ValueError("Supply at least one culture size and one unsigned 32-bit seed.")

@@ -1,4 +1,4 @@
-# Small live tracking demonstration. Each run begins with electrode calibration.
+# Small live tracking demonstration. Each run begins with 256 practice moves.
 neuron_counts = [100]
 seeds = [2]
 density_per_mm2 = 1000
