@@ -14,7 +14,7 @@ from unittest.mock import patch
 import cl
 from cl.sim import clear_simulator_data_source, set_simulator_data_source
 
-from cl1_sim.benchmark.task import TRIAL_FRAMES, TrialScore, balanced_patterns
+from cl1_sim.benchmark.task import TRIAL_FRAMES, RestingReadout, TrialScore, balanced_patterns
 from cl1_sim.benchmark.trial import TrialObservation, run_electrode_trial
 from cl1_sim.records.sweep import RunLedger, RunSettings
 
@@ -66,6 +66,7 @@ def open_culture_session(
         "recording_seed": 2 + settings.seed, "plasticity_enabled": plasticity,
         "diagnostic_directory": str(directory.resolve()), "inspect_frames": checkpoints,
         "freeze_frame": freeze_frame,
+        "protocol": settings.protocol,
     }
     with patch.dict(os.environ, CL_SDK_ACCELERATED_TIME="1", CL_SDK_VISUALISATION="0"):
         set_simulator_data_source("cl1_sim.bridge.checkpoint:CheckpointDataSource", config=config)
@@ -76,7 +77,9 @@ def open_culture_session(
             clear_simulator_data_source()
 
 
-def restore_training_prefix(device: cl.Neurons, history: list[dict], seed: int) -> None:
+def restore_training_prefix(
+    device: cl.Neurons, history: list[dict], seed: int, baseline: RestingReadout = RestingReadout(),
+) -> None:
     """Rebuild a checkpoint by replaying committed training stimuli and verifying every event.
 
     @param device: New device initialized from the same seeds.
@@ -85,12 +88,14 @@ def restore_training_prefix(device: cl.Neurons, history: list[dict], seed: int) 
     @type history: list[dict]
     @param seed: Paired run seed.
     @type seed: int
+    @param baseline: Original resting counts used when scoring this history.
+    @type baseline: RestingReadout
     @raise RuntimeError: If any spike, input, score or feedback event differs on replay.
     """
     for row in history:
         original = row["observation"]
         channels = tuple(ch for _, ch in original["feedback_pulses"])
-        observed = run_electrode_trial(device, original["pattern"], seed, lambda score: channels)
+        observed = run_electrode_trial(device, original["pattern"], seed, lambda score: channels, baseline)
         if json.loads(json.dumps(asdict(observed))) != original:
             raise RuntimeError(f"Checkpoint replay diverged at repetition {row['repetition']}.")
 
@@ -129,6 +134,7 @@ def save_trial(
 
 def run_checkpoint_block(
     settings: RunSettings, ledger: RunLedger, count: int, evaluate: bool, plasticity: bool, feedback: TrainingFeedback,
+    baseline: RestingReadout = RestingReadout(),
 ) -> None:
     """Restore one prefix, run the next training or evaluation block and verify its state.
 
@@ -144,6 +150,8 @@ def run_checkpoint_block(
     @type plasticity: bool
     @param feedback: Training rule indexed by absolute repetition.
     @type feedback: TrainingFeedback
+    @param baseline: Fixed resting counts from a separate calibration culture.
+    @type baseline: RestingReadout
     @raise RuntimeError: If replay or the frozen-weight invariant fails.
     """
     phase = "eval" if evaluate else "train"
@@ -157,13 +165,13 @@ def run_checkpoint_block(
     with TemporaryDirectory() as temporary:
         directory = Path(temporary)
         with open_culture_session(settings, directory, [start, stop], start if evaluate else None, plasticity) as device:
-            restore_training_prefix(device, history, settings.seed)
+            restore_training_prefix(device, history, settings.seed, baseline)
             before = json.loads((directory / f"{start}.json").read_text())
             ledger.save_record(f"state/{count:07}", before)  # Exact equality across fresh producers.
             for index, pattern in enumerate(patterns, 1):
                 repetition = count if evaluate else count + index
                 rule = (lambda score: ()) if evaluate else (lambda score: feedback(repetition, score))
-                trial = run_electrode_trial(device, pattern, settings.seed, rule)
+                trial = run_electrode_trial(device, pattern, settings.seed, rule, baseline)
                 save_trial(ledger, settings, phase, repetition, index, trial)
             after = json.loads((directory / f"{stop}.json").read_text())
         if evaluate:
@@ -176,6 +184,7 @@ def run_checkpoint_block(
 
 def train_with_checkpoints(
     settings: RunSettings, ledger: RunLedger, plasticity: bool, feedback: TrainingFeedback,
+    baseline: RestingReadout = RestingReadout(),
 ) -> None:
     """Evaluate at zero and after each balanced training block, resuming at verified boundaries.
 
@@ -187,9 +196,11 @@ def train_with_checkpoints(
     @type plasticity: bool
     @param feedback: Training-only disturbance rule.
     @type feedback: TrainingFeedback
+    @param baseline: Resting counts shared across training, evaluation and replay.
+    @type baseline: RestingReadout
     """
     for count in range(0, settings.repetitions + 1, settings.interval):
         if not ledger.read_records(f"frozen/{count:07}"):
-            run_checkpoint_block(settings, ledger, count, True, plasticity, feedback)
+            run_checkpoint_block(settings, ledger, count, True, plasticity, feedback, baseline)
         if count < settings.repetitions and not ledger.read_records(f"state/{count + settings.interval:07}"):
-            run_checkpoint_block(settings, ledger, count, False, plasticity, feedback)
+            run_checkpoint_block(settings, ledger, count, False, plasticity, feedback, baseline)

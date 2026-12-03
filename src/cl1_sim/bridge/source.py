@@ -12,6 +12,8 @@ from cl.sim import SimulatorDataSource, SimulatorDataSourceMetadata
 
 from cl1_sim.bridge.clock import SDK_FRAME_US, SequentialFrameClock, schedule_committed_phases
 from cl1_sim.electrodes.layout import ACTIVE_CHANNELS, CHANNEL_COUNT
+from cl1_sim.electrodes.layout import COMPACT_PITCH_UM, CONTACT_PITCH_UM, DENSITY_PROTOCOL
+from cl1_sim.electrodes.layout import channel_positions_um, culture_dimensions_um
 
 if TYPE_CHECKING:
     from cl1_sim.culture.dynamics import SpikingCulture
@@ -42,6 +44,7 @@ class CultureDataSource(SimulatorDataSource):
     recording_seed: int = 2
     background_enabled: bool = True
     plasticity_enabled: bool = True
+    protocol: str = "binary-v1"
 
     metadata: ClassVar[SimulatorDataSourceMetadata] = SimulatorDataSourceMetadata(
         channel_count=CHANNEL_COUNT,
@@ -68,7 +71,10 @@ class CultureDataSource(SimulatorDataSource):
 
         b2.prefs.codegen.target = "numpy"
         set_seed(self.recording_seed)
-        geometry = generate_culture_geometry(self.neuron_count, self.placement_seed)
+        dimensions = culture_dimensions_um(self.neuron_count, self.protocol)
+        pitch_um = COMPACT_PITCH_UM if self.protocol == DENSITY_PROTOCOL else CONTACT_PITCH_UM
+        contacts = channel_positions_um(dimensions[0], pitch_um)
+        geometry = generate_culture_geometry(self.neuron_count, self.placement_seed, dimensions)
         culture: SpikingCulture = build_spiking_culture(
             geometry,
             connectivity_seed=self.connectivity_seed,
@@ -79,8 +85,8 @@ class CultureDataSource(SimulatorDataSource):
         step_us: int = round(float(culture.neurons.clock.dt / b2.us))
         self._session = _CultureSession(
             culture=culture,
-            stimulator=ElectrodeStimulator(culture),
-            recorder=ElectrodeRecorder(culture),
+            stimulator=ElectrodeStimulator(culture, contact_positions_um=contacts),
+            recorder=ElectrodeRecorder(culture, contact_positions_um=contacts),
             clock=SequentialFrameClock(step_us),
         )
 

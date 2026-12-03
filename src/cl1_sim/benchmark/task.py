@@ -25,6 +25,17 @@ class TrialScore:
     tied: bool
 
 
+@dataclass(frozen=True)
+class RestingReadout:
+    """Bind two output pairs to resting counts measured over equal response windows."""
+
+    windows: int = 1
+    spikes_a: int = 0
+    spikes_b: int = 0
+    channels_a: tuple[int, int] = (26, 29)
+    channels_b: tuple[int, int] = (34, 37)
+
+
 def balanced_patterns(count: int, generator: Random) -> list[Pattern]:
     """Shuffle equal numbers of the two matched-energy patterns.
 
@@ -56,8 +67,13 @@ def expected_output(pattern: Pattern, seed: int) -> Pattern:
     return OUTPUT_LABELS[OUTPUT_LABELS.index(pattern) ^ (seed % 2)]
 
 
-def score_output_counts(expected: Pattern, spikes_a: int, spikes_b: int) -> TrialScore:
-    """Decode the larger output count and compute error from the target's spike fraction.
+def score_output_counts(
+    expected: Pattern,
+    spikes_a: int,
+    spikes_b: int,
+    baseline: RestingReadout = RestingReadout(),
+) -> TrialScore:
+    """Decode positive excess activity and retain raw counts, ties and silence.
 
     @param expected: Desired output group after counterbalancing.
     @type expected: Pattern
@@ -65,18 +81,25 @@ def score_output_counts(expected: Pattern, spikes_a: int, spikes_b: int) -> Tria
     @type spikes_a: int
     @param spikes_b: Response-window events on output group B.
     @type spikes_b: int
+    @param baseline: Frozen resting activity per output over equal-length windows.
+    @type baseline: RestingReadout
     @return: Deterministic score with separate silence and nonsilent tie flags.
     @rtype: TrialScore
-    @raise ValueError: For negative counts.
+    @raise ValueError: For negative counts or a baseline with no observation windows.
     """
-    if min(spikes_a, spikes_b) < 0:
-        raise ValueError("Spike counts must be nonnegative.")
+    if baseline.windows < 1 or min(spikes_a, spikes_b, baseline.spikes_a, baseline.spikes_b) < 0:
+        raise ValueError("Use nonnegative counts and a positive resting window count.")
     total: int = spikes_a + spikes_b
+    # Integer scaling keeps ties exact after subtracting each side's mean resting count.
+    excess_a: int = max(0, spikes_a * baseline.windows - baseline.spikes_a)
+    excess_b: int = max(0, spikes_b * baseline.windows - baseline.spikes_b)
     prediction: Pattern | None = None
-    if spikes_a != spikes_b:
-        prediction = "A" if spikes_a > spikes_b else "B"
-    incorrect_count: int = spikes_b if expected == "A" else spikes_a
-    error: float = incorrect_count / total if total else 1.0
+    if excess_a != excess_b:
+        prediction = "A" if excess_a > excess_b else "B"
+    incorrect_count: int = excess_b if expected == "A" else excess_a
+    error: float = 0.5 if total else 1.0
+    if excess_a + excess_b:
+        error = incorrect_count / (excess_a + excess_b)
     return TrialScore(
         expected=expected,
         spikes_a=spikes_a,
@@ -85,5 +108,5 @@ def score_output_counts(expected: Pattern, spikes_a: int, spikes_b: int) -> Tria
         correct=prediction == expected,
         error=error,
         silent=total == 0,
-        tied=total > 0 and spikes_a == spikes_b,
+        tied=total > 0 and excess_a == excess_b,
     )

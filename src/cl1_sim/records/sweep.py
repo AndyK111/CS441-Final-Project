@@ -11,7 +11,7 @@ from importlib.metadata import version
 from itertools import product
 from pathlib import Path
 from time import perf_counter
-from typing import Any
+from typing import Any, Literal
 
 
 @dataclass(frozen=True)
@@ -106,7 +106,8 @@ def run_sweep(
     repetitions: int,
     interval: int,
     evaluation_trials: int,
-    execute: Callable[[RunSettings, RunLedger], None],
+    execute: Callable[[RunSettings, RunLedger], Literal["calibration_failed"] | None],
+    protocol: str = "binary-v1",
 ) -> None:
     """Run the configuration grid sequentially, skipping completed runs under a per-run lock.
 
@@ -125,7 +126,9 @@ def run_sweep(
     @param evaluation_trials: Balanced evaluation block size.
     @type evaluation_trials: int
     @param execute: Deterministic worker that verifies or appends records.
-    @type execute: Callable[[RunSettings, RunLedger], None]
+    @type execute: Callable[[RunSettings, RunLedger], Literal["calibration_failed"] | None]
+    @param protocol: Versioned design included in each run identity.
+    @type protocol: str
     @raise ValueError: If block sizes cannot be balanced or the budget is incomplete.
     """
     if interval < 2 or interval % 2 or repetitions < interval or repetitions % interval:
@@ -133,13 +136,13 @@ def run_sweep(
     if evaluation_trials < 2 or evaluation_trials % 2:
         raise ValueError("Evaluation requires an even number of trials.")
     for count, seed, condition in product(neuron_counts, seeds, conditions):
-        settings = RunSettings(count, seed, condition, repetitions, interval, evaluation_trials)
+        settings = RunSettings(count, seed, condition, repetitions, interval, evaluation_trials, protocol)
         ledger = RunLedger(output / settings.run_id)
         try:
             with closing(sqlite3.connect(ledger.directory / "lock.sqlite")) as lock:
                 lock.execute("BEGIN IMMEDIATE")  # OS releases the writer lease on process exit.
                 previous = ledger.status()
-                if previous.get("state") == "complete":
+                if previous.get("state") in ("complete", "calibration_failed"):
                     continue
                 status = dict(settings=asdict(settings), run_id=settings.run_id, state="running",
                               host=platform.platform(), python=platform.python_version(),
@@ -148,8 +151,10 @@ def run_sweep(
                 ledger.update_status(status)
                 start = perf_counter()
                 try:
-                    execute(settings, ledger)
-                    status["state"] = "complete"
+                    outcome = execute(settings, ledger)
+                    status["state"] = outcome or "complete"
+                    if outcome == "calibration_failed":
+                        print(f"{settings.run_id}: readout calibration failed; see {ledger.directory / 'run.sqlite'}")
                 except BaseException as exc:
                     status.update(state="failed", error=repr(exc))
                     raise
