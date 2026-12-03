@@ -66,8 +66,8 @@ def run_electrode_trial(device: cl.Neurons, pattern: Pattern, seed: int, feedbac
     inputs = INPUT_GROUPS[pattern]
     device.stim(cl.ChannelSet(*inputs), wave)
     response = device.read(RESPONSE_STOP, start, analysis=True)
-    input_pulses = [(s.timestamp, s.channel) for s in response.stims]
-    if sorted(input_pulses) != [(start + 2, channel) for channel in inputs]:
+    input_pulses = sorted((s.timestamp, s.channel) for s in response.stims)
+    if input_pulses != [(start + 2, channel) for channel in inputs]:
         raise RuntimeError("Input pulse timestamps or channels differ from the trial protocol.")
     spikes = [(s.timestamp, s.channel) for s in response.spikes]
     counts = [sum(t >= start + RESPONSE_START and ch in group for t, ch in spikes)
@@ -77,8 +77,8 @@ def run_electrode_trial(device: cl.Neurons, pattern: Pattern, seed: int, feedbac
     if channels:
         device.stim(cl.ChannelSet(*channels), wave)
     recovery = device.read(TRIAL_FRAMES - RESPONSE_STOP, start + RESPONSE_STOP, analysis=True)
-    delivered = [(s.timestamp, s.channel) for s in recovery.stims]
-    if sorted(delivered) != [(start + RESPONSE_STOP + 2, ch) for ch in sorted(channels)]:
+    delivered = sorted((s.timestamp, s.channel) for s in recovery.stims)
+    if delivered != [(start + RESPONSE_STOP + 2, ch) for ch in sorted(channels)]:
         raise RuntimeError("Feedback pulse timestamps or channels differ from the trial protocol.")
     spikes.extend((s.timestamp, s.channel) for s in recovery.spikes)
     return TrialObservation(start, pattern, score, spikes, input_pulses, delivered)

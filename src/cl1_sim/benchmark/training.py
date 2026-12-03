@@ -14,8 +14,8 @@ from unittest.mock import patch
 import cl
 from cl.sim import clear_simulator_data_source, set_simulator_data_source
 
-from cl1_sim.benchmark.task import TRIAL_FRAMES, Pattern, TrialScore, balanced_patterns
-from cl1_sim.benchmark.trial import TrialObservation, error_feedback_channels, run_electrode_trial
+from cl1_sim.benchmark.task import TRIAL_FRAMES, TrialScore, balanced_patterns
+from cl1_sim.benchmark.trial import TrialObservation, run_electrode_trial
 from cl1_sim.records.sweep import RunLedger, RunSettings
 
 TrainingFeedback = Callable[[int, TrialScore], tuple[int, ...]]
@@ -113,9 +113,17 @@ def save_trial(
     @param trial: Complete SDK observation.
     @type trial: TrialObservation
     """
-    row = dict(run_id=settings.run_id, seed=settings.seed, neurons=settings.neurons, condition=settings.condition,
-               phase=phase, repetition=repetition, trial=index, end_frame=trial.start_frame + TRIAL_FRAMES,
-               observation=asdict(trial))
+    row: dict[str, Any] = dict(
+        run_id=settings.run_id,
+        seed=settings.seed,
+        neurons=settings.neurons,
+        condition=settings.condition,
+        phase=phase,
+        repetition=repetition,
+        trial=index,
+        end_frame=trial.start_frame + TRIAL_FRAMES,
+        observation=asdict(trial),
+    )
     ledger.save_record(f"{phase}/{repetition:07}/{index:05}", row)
 
 

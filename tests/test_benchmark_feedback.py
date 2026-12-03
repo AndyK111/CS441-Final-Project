@@ -30,11 +30,12 @@ def test_only_score_spikes_in_the_response_window() -> None:
     early = SimpleNamespace(timestamp=1049, channel=26)
     valid = SimpleNamespace(timestamp=1050, channel=34)
     late = SimpleNamespace(timestamp=1550, channel=26)
-    inputs = [SimpleNamespace(timestamp=1002, channel=ch) for ch in INPUT_GROUPS["A"]]
+    inputs = [SimpleNamespace(timestamp=1002, channel=ch) for ch in reversed(INPUT_GROUPS["A"])]
     feedback = SimpleNamespace(timestamp=1552, channel=10)
     device.read.side_effect = [SimpleNamespace(spikes=[early, valid], stims=inputs),
                                SimpleNamespace(spikes=[late], stims=[feedback])]
     observed = run_electrode_trial(device, "A", 0, lambda score: (10,))
     assert (observed.score.spikes_a, observed.score.spikes_b) == (0, 1)
+    assert observed.input_pulses == [(1002, 18), (1002, 21)]
     assert observed.feedback_pulses == [(1552, 10)]
     assert device.stim.call_count == 2

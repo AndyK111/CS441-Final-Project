@@ -77,5 +77,13 @@ def score_output_counts(expected: Pattern, spikes_a: int, spikes_b: int) -> Tria
         prediction = "A" if spikes_a > spikes_b else "B"
     incorrect_count: int = spikes_b if expected == "A" else spikes_a
     error: float = incorrect_count / total if total else 1.0
-    return TrialScore(expected, spikes_a, spikes_b, prediction, prediction == expected,
-                      error, total == 0, total > 0 and spikes_a == spikes_b)
+    return TrialScore(
+        expected=expected,
+        spikes_a=spikes_a,
+        spikes_b=spikes_b,
+        prediction=prediction,
+        correct=prediction == expected,
+        error=error,
+        silent=total == 0,
+        tied=total > 0 and spikes_a == spikes_b,
+    )
