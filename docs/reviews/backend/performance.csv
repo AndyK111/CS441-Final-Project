@@ -1,0 +1,4 @@
+neurons,startup_wall_s,read_simulated_s,read_wall_s,electrode_spikes
+100,1.480,0.250,0.338,13
+500,1.112,0.250,0.386,162
+1000,1.132,0.250,0.490,1217
