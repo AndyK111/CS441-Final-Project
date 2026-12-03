@@ -29,6 +29,7 @@ class CultureSettings:
 
     neuron_count: int
     seed: int
+    density_per_mm2: float | None = None
 
 
 @dataclass
@@ -37,6 +38,7 @@ class PlanarDataSource(SimulatorDataSource):
 
     neuron_count: int = 100
     seed: int = 0
+    density_per_mm2: float | None = None
     freeze_frame: int | None = None
     metadata: ClassVar[SimulatorDataSourceMetadata] = SimulatorDataSourceMetadata(seekable=False)
     model: ElectrodeSimulation = field(init=False, repr=False)
@@ -45,7 +47,7 @@ class PlanarDataSource(SimulatorDataSource):
         """Place neurons, place electrodes, then construct the model in the producer."""
         from cl1_sim.simulation import ElectrodeSimulation
 
-        neurons = place_neurons(self.neuron_count, self.seed)
+        neurons = place_neurons(self.neuron_count, self.seed, self.density_per_mm2)
         electrodes = place_electrodes()
         self.model = ElectrodeSimulation(neurons, electrodes, self.seed, self.freeze_frame)
 

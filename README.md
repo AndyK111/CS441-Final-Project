@@ -8,9 +8,9 @@ Click **Start**. The orange target immediately begins its orbit. The teal cursor
 
 ## Culture geometry
 
-The simulated culture occupies a flat, circular chamber 19 mm across. A centered 8 × 8 address grid has 59 active contacts and 200 µm spacing. The physical contacts are 30 µm across. The model calculates stimulation and recording distance from each contact center. [Documented CL1 array](https://huggingface.co/datasets/reply-area42/cl1-reply-unimi-v3) · [Manufacturer drawing](https://www.multichannelsystems.com/sites/multichannelsystems.com/files/documents/data_sheets/Standard_60MEA_Layout.pdf)
+The simulated culture is a flat disk centered on the electrode array. The reference hardware chamber is 19 mm across. A centered 8 × 8 address grid has 59 active contacts and 200 µm spacing. The physical contacts are 30 µm across. The model calculates stimulation and recording distance from each contact center. [Documented CL1 array](https://huggingface.co/datasets/reply-area42/cl1-reply-unimi-v3) · [Manufacturer drawing](https://www.multichannelsystems.com/sites/multichannelsystems.com/files/documents/data_sheets/Standard_60MEA_Layout.pdf)
 
-Set `neuron_counts` in the TOML file. Cells are sampled uniformly across the same chamber at every count. Doubling the count doubles the average density. Each sensory contact is assigned the nearest available cell for the tracking circuit. A pulse can produce little or no response when cells are far from the contact. Batch results report density in cells/mm². Add `"layout"` to `record` to export cell and contact positions in µm.
+Set `density_per_mm2` and `neuron_counts` in the TOML file. Disk area in mm² equals neuron count divided by density. At 1,000 cells/mm², 10,000 cells occupy 10 mm² (3.57 mm diameter). The electrode grid stays 1.4 mm wide. Small disks can leave outer electrodes uncovered. The simulated disk can also grow beyond the reference chamber. Omitting density reproduces the original 19 mm disk. Each sensory contact is assigned the nearest available cell for the tracking circuit. A pulse can produce little or no response when cells are far from the contact. Batch results report density in cells/mm². Add `"layout"` to `record` to export cell and contact positions in µm.
 
 ## One feedback loop
 

@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 import tomllib
 
+from cl1_sim.neurons import culture_radius_um
+
 
 @dataclass(frozen=True)
 class CursorTrackingTest:
@@ -21,6 +23,7 @@ class ExperimentSpec:
     seeds: tuple[int, ...]
     record: tuple[str, ...]
     task: CursorTrackingTest
+    density_per_mm2: float | None = None
 
 
 def integer_value(value: object, minimum: int, name: str) -> int:
@@ -71,8 +74,7 @@ def read_specification(contents: bytes) -> ExperimentSpec:
     """
     document: dict = tomllib.loads(contents.decode("utf-8"))
     fields = {"neuron_counts", "seeds", "record"}
-    if {"density_per_mm2", "pitch_um"} & document.keys():
-        raise ValueError("Remove density_per_mm2 and pitch_um. The chamber and array now have fixed dimensions.")
+    density: float | None = document.pop("density_per_mm2", None)
     if set(document) != fields | {"cursor_tracking"} or not isinstance(document["cursor_tracking"], dict):
         raise ValueError("Supply the culture settings and one [cursor_tracking] table.")
     task = read_tracking_test(document["cursor_tracking"])
@@ -90,4 +92,5 @@ def read_specification(contents: bytes) -> ExperimentSpec:
     allowed = ("layout", "spikes", "pulses")
     if any(name not in allowed for name in records) or len(set(records)) != len(records):
         raise ValueError(f"Choose distinct measurements from {allowed}.")
-    return ExperimentSpec(counts, seeds, records, task)
+    culture_radius_um(max(counts), density)  # Validate the largest disk before opening the SDK.
+    return ExperimentSpec(counts, seeds, records, task, density)
