@@ -1,48 +1,44 @@
-# CL1 cursor tracking
+# Learning to steer with spiking synapses
 
-A simulated culture steers a cursor toward an orbiting target. The target direction selects a sensory electrode. The motor readout sees only spikes recorded by a separate set of electrodes.
+A simulated neural circuit practices moving toward a target. Each motor electrode always votes for the same direction. The quantity that changes with experience is the strength of the connections from sensory neurons to motor neurons.
 
-## Watch it
+## Watch the learning test
 
 ```sh
 uv run --locked python -m cl1_sim watch --continuous
 ```
 
-Click **Start**. The first 68 observation windows calibrate the electrodes. The teal cursor then follows the orange target. Each bar shows one motor contact’s spike count in the last 40 ms. **Speed** adjusts playback and **Stop** ends the session.
+Click **Start**. Watch each of the 256 practice moves from the origin. The orange cross marks that trial’s target, the teal segment shows the recorded movement, and the status line shows its signed feedback. The unassisted score is measured before practice and after each block of 64 trials. Drag **Speed** left to slow down either phase. Once practice ends, the teal cursor follows the orange target using sensory input alone. The bars show measured motor spikes. Use `--condition frozen` to disable weight changes or `--condition reversed` to reward movement away from the target.
 
-The default [demo](specs/tracking-demo.toml) uses 100 neurons. Pass another tracking TOML file after `watch` to use a different culture. Set `target_period_ticks = 0` for a stationary target.
+## What the network learns
 
-## Follow the code
+1. **Start with weak connections.** The [model](src/cl1_sim/simulation.py) has 16 sensory cells. The remaining cells sit near the 16 motor contacts. Every sensory cell connects to every motor cell with a small random weight. The fixed motor readout sums the directional votes of recorded spikes.
+2. **Explore a movement.** In [practice_movements](src/cl1_sim/experiment/tracking.py), each trial starts at the origin with a stationary target. A pulse identifies the target bearing. A second pulse stimulates one motor contact to encourage exploration. The schedule tries all 256 cue and probe combinations in shuffled order. The environment measures the movement produced by the spikes.
+3. **Update active synapses.** A motor spike within eight milliseconds of a synaptic input tags that connection. The next feedback pulse carries one signed number proportional to progress toward the target. Positive feedback strengthens recently tagged connections and negative feedback weakens them. Untagged connections retain their weights.
+4. **Test without help.** Between practice blocks, the circuit receives each sensory cue once. The score counts movements within 22.5° of the target. After practice, the cursor starts at the origin and tracks an orbit it never practiced. All motor probes and weight updates end before tracking begins.
 
-Start at **[iterate_tracking_ticks in tracking.py](src/cl1_sim/experiment/tracking.py)**. The same loop drives the viewer and the saved experiment.
+This is an engineered reinforcement-learning circuit. Channel 27 represents a model-wide reward signal, and the simulator supplies exploratory motor stimulation during practice. The result applies to this learning rule and structured wiring. Learning through unpredictable electrical stimulation alone remains an open question for this model.
 
-1. **Calibrate once.** With the cursor parked, present each of 16 directions and silence four times in shuffled order. Average the 16 motor counts for each cue. These 17 patterns are the readout’s labeled training data.
-2. **Send the target direction.** Compute the offset from cursor to target. Pulse the corresponding sensory contact four times during one 40 ms window. Within half a cursor step, send silence.
-3. **Read the culture.** [The SDK](src/cl1_sim/sdk.py) delivers the pulses. [Brian2 and Cleo](src/cl1_sim/simulation.py) advance the neurons and detect nearby spikes. Read all 16 motor contacts.
-4. **Move once.** Find the calibration pattern closest to the observed counts. Move 0.08 arena units in its direction. Silence, zero spikes or a tied match holds the cursor still. Repeat from step 2.
-
-[Neuron placement](src/cl1_sim/neurons.py) determines the culture footprint. [Electrode placement](src/cl1_sim/electrodes.py) centers the grid. The two channel lists at the top of `tracking.py` select the physical sensory and motor contacts.
-
-## Measure tracking
+## Record and compare runs
 
 ```sh
-uv run --locked python -m cl1_sim run specs/tracking-demo.toml --output runs/demo
-uv run --locked python -m cl1_sim report runs/demo --output runs/demo/report
+uv run --locked python -m cl1_sim run specs/tracking-demo.toml --output runs/learned
+uv run --locked python -m cl1_sim report runs/learned --output runs/learned/report
 uv run --locked pytest -q
 ```
 
-Open `runs/demo/report/tracking.png` for the paths and distances, or `tracking.csv` for individual ticks. Batch runs compare plastic and frozen synapses, each with its own calibrated readout.
+The batch command runs matched plastic, frozen and reversed-feedback conditions. Open **learning.png** for the practice curve and **tracking.png** for the orbit and tracking error. **practice.csv** includes every checkpoint. **tracking-summary.csv** gives each culture’s mean distance in arena units. A cursor parked at the origin scores 0.650 on the default orbit.
 
-### Observed mean distance
+The [demo specification](specs/tracking-demo.toml) sets neuron count, seed, electrode pitch and orbit. The minimum is 32 cells. [Electrode addresses](src/cl1_sim/electrodes.py) define cue and motor channels. The [CL1 SDK adapter](src/cl1_sim/sdk.py) routes pulses into Brian2 and returns Cleo’s spike detections. Earlier classification measurements are available in [the research dataset](data/neuron-count-v1).
 
-Lower is better. A cursor parked at the origin scores **0.650** on every orbit.
+## Measured learning
 
-| Seed | Orbit period (ticks) | Test ticks | Plastic | Frozen | Plastic with labels rotated 180° |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 2 | 96 | 192 | 0.038 | 0.255 | — |
-| 3 | 64 | 128 | 0.057 | — | 1.356 |
-| 4 | 64 | 128 | 0.054 | — | 1.358 |
+Nine runs used 100 neurons, seeds 2–4, and two 96-tick laps per evaluation. All three cultures started at 0/16 unassisted bearings correct.
 
-The two faster-orbit checks started at heading 5. The rotated control gave each measured pattern the opposite movement label after calibration. The culture, sensory cues and target settings otherwise followed the same protocol. Dashes indicate unmeasured conditions.
+| Training condition | Final bearings correct by seed | Mean tracking distance |
+| --- | --- | ---: |
+| Reward movement toward the target | 11, 14, 13 out of 16 | 0.045 |
+| Freeze all synaptic weights | 0, 0, 0 out of 16 | 0.649 |
+| Reward movement away from the target | 0, 0, 0 out of 16 | 1.378 |
 
-This demonstration uses a supervised software readout of simulated neural activity. The earlier noise-only controller used different electrodes, cues and decoding. The new tracking results do not establish that a culture learned the task through noise avoidance. Earlier classification measurements remain in [the research dataset](data/neuron-count-v1).
+Each distance averages the three culture means. The [checkpoint scores](docs/reviews/synaptic-steering/practice.csv) include intermediate declines as well as gains. The [tracking results](docs/reviews/synaptic-steering/tracking-summary.csv) give each seed and condition separately. To reproduce the comparison, set `seeds = [2, 3, 4]` in a copy of the demo specification.

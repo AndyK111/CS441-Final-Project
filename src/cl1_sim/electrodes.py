@@ -27,3 +27,9 @@ def place_electrodes(width_um: float, pitch_um: float) -> NDArray[np.float64]:
     offset_um: float = (width_um - span_um) / 2
     columns, rows = np.divmod(np.arange(64), GRID_SIDE)  # SDK addresses run down each column.
     return offset_um + pitch_um * np.column_stack((columns, rows))
+
+
+# Both rings run counterclockwise from east. Each number is a physical SDK channel.
+SENSORY = (60, 61, 54, 47, 39, 23, 14, 5, 3, 2, 9, 16, 24, 40, 49, 58)
+MOTOR = (59, 53, 45, 46, 38, 30, 22, 13, 11, 10, 18, 17, 25, 41, 50, 51)
+REINFORCEMENT_CHANNEL: int = 27  # Model-wide signed modulation.

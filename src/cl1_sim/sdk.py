@@ -49,7 +49,7 @@ class PlanarDataSource(SimulatorDataSource):
         """Place neurons, place electrodes, then construct the model in the producer."""
         from cl1_sim.simulation import ElectrodeSimulation
 
-        neurons = place_neurons(self.neuron_count, self.density_per_mm2, self.seed)
+        neurons = place_neurons(self.neuron_count, self.density_per_mm2, self.seed, self.pitch_um)
         electrodes = place_electrodes(neurons.width_um, self.pitch_um)
         self.model = ElectrodeSimulation(neurons.xy_um, electrodes, self.seed, self.freeze_frame)
 

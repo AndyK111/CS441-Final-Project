@@ -56,8 +56,11 @@ def export_tracking_results(runs: list[dict], output: Path) -> None:
     """
     figure = Figure(figsize=(10, 4.5), layout="constrained")
     arena, errors = figure.subplots(1, 2)
+    learning = Figure(figsize=(7, 4), layout="constrained")
+    bearings = learning.subplots()
     samples: list[dict] = []
     summary: list[dict] = []
+    practice: list[dict] = []
     target_xy = [row["target"] for row in runs[0]["trajectory"]]
     target_x, target_y = zip(*target_xy)
     arena.plot(target_x, target_y, "--", color="black", label="Target")
@@ -66,6 +69,11 @@ def export_tracking_results(runs: list[dict], output: Path) -> None:
         identity = dict(neurons=run["settings"]["neuron_count"], seed=run["settings"]["seed"],
                         condition=run["condition"])
         label: str = f"{identity['neurons']} cells, seed {identity['seed']}, {identity['condition']}"
+        for score in run.get("practice", []):
+            practice.append(dict(**identity, **score, tested=16))
+        scores = run.get("practice", [])
+        if scores:
+            bearings.plot([s["trials"] for s in scores], [s["correct"] for s in scores], ".-", label=label)
         trajectory: list[dict] = run["trajectory"]
         tick_ms: float = run["tracking"]["tick_ms"]
         cursor_x, cursor_y = zip((0, 0), *(row["cursor"] for row in trajectory))
@@ -89,3 +97,8 @@ def export_tracking_results(runs: list[dict], output: Path) -> None:
     FigureCanvasAgg(figure).print_png(output / "tracking.png")
     write_table(output / "tracking.csv", tuple(samples[0]), samples)
     write_table(output / "tracking-summary.csv", tuple(summary[0]), summary)
+    if practice:
+        bearings.set(xlabel="Practice trials", ylabel="Unassisted bearings correct (of 16)", ylim=(-0.5, 16.5))
+        bearings.legend(fontsize="small")
+        FigureCanvasAgg(learning).print_png(output / "learning.png")
+        write_table(output / "practice.csv", tuple(practice[0]), practice)

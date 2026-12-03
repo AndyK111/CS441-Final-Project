@@ -6,6 +6,8 @@ from math import isfinite, sqrt
 import numpy as np
 from numpy.typing import NDArray
 
+from cl1_sim.electrodes import MOTOR, SENSORY, place_electrodes
+
 
 @dataclass(frozen=True)
 class NeuronLayout:
@@ -31,13 +33,15 @@ def culture_width_um(neuron_count: int, density_per_mm2: float) -> float:
     return 1000 * sqrt(neuron_count / density_per_mm2)
 
 
-def place_neurons(neuron_count: int, density_per_mm2: float, seed: int) -> NeuronLayout:
-    """Sample planar positions uniformly using an independent placement seed.
+def place_neurons(neuron_count: int, density_per_mm2: float, seed: int, pitch_um: float = 40) -> NeuronLayout:
+    """Place a cue neuron at each sensory contact and motor cells near their contacts.
 
     @param neuron_count: Number of neurons to place.
     @type neuron_count: int
     @param density_per_mm2: Neurons per square millimeter.
     @type density_per_mm2: float
+    @param pitch_um: Contact spacing in micrometers.
+    @type pitch_um: float
     @param seed: Nonnegative placement seed.
     @type seed: int
     @return: Reproducible coordinates in the square footprint.
@@ -46,5 +50,10 @@ def place_neurons(neuron_count: int, density_per_mm2: float, seed: int) -> Neuro
     """
     width_um: float = culture_width_um(neuron_count, density_per_mm2)
     generator: np.random.Generator = np.random.default_rng(seed)
-    positions: NDArray[np.float64] = generator.uniform(0, width_um, (neuron_count, 2))
+    if neuron_count < 32:
+        raise ValueError("Tracking requires at least 16 sensory cells and 16 motor cells.")
+    contacts = place_electrodes(width_um, pitch_um)
+    channels = list(SENSORY) + [MOTOR[i % 16] for i in range(neuron_count - 16)]
+    jitter = generator.uniform(-0.03 * pitch_um, 0.03 * pitch_um, (neuron_count, 2))
+    positions = np.clip(contacts[channels] + jitter, 0, width_um)
     return NeuronLayout(width_um, positions)
