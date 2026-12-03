@@ -5,7 +5,7 @@ CS 441 final project · Andy Kempf and Dominick Hudson
 How does neuron count affect the accuracy of a simulated neural culture and the number of training repetitions it takes for accuracy to stabilize? We will train cultures of different sizes to distinguish the same two electrical patterns.
 
 > [!NOTE]
-> **Project status:** The Python environment and import test are available. Simulator development is tracked in the [open issues](https://github.com/AndyK111/CS441-Final-Project/issues).
+> A standard CL1 client can stimulate the simulated culture and read electrode spikes. The binary discrimination benchmark is the next stage. [Backend review and measurements](docs/reviews/backend/README.md)
 
 ## Local setup
 
@@ -16,7 +16,7 @@ uv sync --locked
 uv run --locked pytest -q
 ```
 
-The first command creates a local `.venv/` using the interpreter in `.python-version` and dependencies in `uv.lock`. The second checks that the project, Brian2, Cleo and the CL1 SDK import together.
+The first command creates a local `.venv/` using the interpreter in `.python-version` and dependencies in `uv.lock`. The second runs the test suite, including a client session with the SDK’s shared-memory producer.
 
 ### Package layout
 
@@ -37,7 +37,7 @@ The benchmark sends stimulation commands and reads spikes through the standard C
 
 ```mermaid
 flowchart LR
-    sdk("CL1 SDK") -->|Pulse command| bridge("Planned bridge")
+    sdk("CL1 SDK") -->|Pulse command| bridge("SDK bridge")
     bridge -->|Electrode current| net("Brian2 culture")
     net -->|Neural spikes| probe("Cleo probe")
     probe -->|Detected spikes| bridge
@@ -50,19 +50,28 @@ flowchart LR
 
 ### Brian2
 
-Brian2 simulates spiking neurons and their synapses. Our model will place excitatory and inhibitory neurons in a fixed 3D volume, favor connections between nearby cells, and let spike timing change the strength of existing connections. [Brian2 plasticity example](https://brian2.readthedocs.io/en/stable/examples/synapses.STDP.html)
+Brian2 simulates spiking neurons and their synapses. Our model places excitatory and inhibitory neurons in a fixed 3D volume, favors nearby connections, and lets spike timing change their strength. [Brian2 plasticity example](https://brian2.readthedocs.io/en/stable/examples/synapses.STDP.html)
 
 ### Cleo
 
-Cleo models instruments around a Brian2 network. Its virtual probes will detect nearby spikes and report the electrode channel and time of each detection. [Cleo electrode models](https://cleosim.readthedocs.io/stable/reference/ephys.html)
+Cleo models instruments around a Brian2 network. Its virtual probes detect nearby spikes and report the electrode channel and time of each detection. [Cleo electrode models](https://cleosim.readthedocs.io/stable/reference/ephys.html)
 
 ### CL1 simulator
 
 The Cortical Labs SDK lets a CL1 application run locally with synthetic data or recorded activity. It also accepts a custom data source that can respond to stimulation from the application. [CL1 simulator API](https://docs.corticallabs.com/cl/sim)
 
-### Simulation bridge (planned)
+### Simulation bridge
 
-The bridge must implement that data source. It must queue each pulse on the requested electrode, apply current to nearby neurons at the scheduled time, and advance Brian2 on the SDK clock. For each read, it must return Cleo’s spikes in time order, with each detection included exactly once.
+The bridge converts committed SDK pulses into electrode currents and advances Brian2 through completed 100 µs steps. Each SDK read returns the new Cleo detections in its frame interval. [Timing and batch boundaries](docs/reviews/backend/README.md)
+
+To use the backend with an existing CL1 Python client, set these variables before starting the client from the project environment.
+
+```sh
+export CL_SDK_DATA_SOURCE=cl1_sim.bridge.source:CultureDataSource
+export CL_SDK_ACCELERATED_TIME=1
+```
+
+The default culture has 100 neurons. To select a size and a placement seed, set `CL_SDK_DATA_SOURCE_CONFIG='{"neuron_count":500,"placement_seed":1}'` in the client environment.
 
 ## Project details
 
