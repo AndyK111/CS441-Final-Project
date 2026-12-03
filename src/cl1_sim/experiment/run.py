@@ -14,7 +14,7 @@ from cl1_sim.experiment.tracking import run_cursor_tracking
 from cl1_sim.neurons import place_neurons
 from cl1_sim.sdk import CultureSettings
 
-MODEL_VERSION: str = "reward-steering-v1"
+MODEL_VERSION: str = "online-steering-v1"
 
 
 def run_culture(spec: ExperimentSpec, settings: CultureSettings, condition: str) -> dict:

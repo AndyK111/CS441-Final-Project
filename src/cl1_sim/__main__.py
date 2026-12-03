@@ -14,7 +14,8 @@ def main() -> None:
     watch = commands.add_parser("watch", help="Watch a single cursor tracking session live.")
     watch.add_argument("specification", type=Path, nargs="?", default=Path("specs/tracking-demo.toml"))
     watch.add_argument("--condition", choices=("plastic", "frozen", "reversed"), default="plastic")
-    watch.add_argument("--continuous", action="store_true", help="Keep the same culture running past the tick limit.")
+    watch.add_argument("--continuous", action=argparse.BooleanOptionalAction, default=True,
+                       help="Keep learning until Stop (default). Use --no-continuous for a finite run.")
     watch.add_argument("--speed", type=float, default=1.0, help="Initial playback speed, from 0.1 to 4 (default 1).")
     report = commands.add_parser("report", help="Export CSV tables and PNG graphs from saved results.")
     report.add_argument("results", type=Path)

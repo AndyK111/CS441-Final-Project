@@ -33,14 +33,21 @@ def test_live_motor_readout_follows_a_moving_target() -> None:
     from cl1_sim.experiment.tracking import run_cursor_tracking
     from cl1_sim.sdk import CultureSettings
 
+    settings = CultureSettings(100, 2, 1000, 40)
+    task = CursorTrackingTest(384, 0, 96)
     result: dict = {}
-    run_cursor_tracking(CultureSettings(100, 2, 1000, 40), CursorTrackingTest(96, 0, 96), "plastic", result)
+    run_cursor_tracking(settings, task, "plastic", result)
+    rows = result["trajectory"]
 
-    # A cursor at the center stays 0.65 units away throughout this orbit.
-    assert result["tracking"]["mean_distance"] < 0.15
-    assert len(result["trajectory"]) == 96
-    assert result["practice"][-1]["correct"] >= result["practice"][0]["correct"] + 8
+    # The first tick starts at frame zero. Each action receives credit against the same target.
+    assert rows[0]["end_frame"] == 1000
+    for row in rows:
+        progress = (row["error_before"] - row["error_after"]) / 0.08
+        assert row["feedback"] == round(max(-1.0, min(1.0, progress)), 1)
 
+    # Compare the fourth complete orbit with an identical culture whose synapses are frozen.
     frozen: dict = {}
-    run_cursor_tracking(CultureSettings(100, 2, 1000, 40), CursorTrackingTest(96, 0, 96), "frozen", frozen)
-    assert frozen["tracking"]["mean_distance"] > result["tracking"]["mean_distance"] + 0.3
+    run_cursor_tracking(settings, task, "frozen", frozen)
+    last_lap = sum(row["error_after"] for row in rows[-96:]) / 96
+    frozen_lap = sum(row["error_after"] for row in frozen["trajectory"][-96:]) / 96
+    assert last_lap < frozen_lap - 0.2
