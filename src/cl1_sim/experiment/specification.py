@@ -31,6 +31,15 @@ class BinaryTest:
 
 
 @dataclass(frozen=True)
+class CursorTrackingTest:
+    """Run a target at a fixed bearing or move it around a circle in simulated time."""
+
+    ticks: int
+    start_heading: int
+    target_period_ticks: int
+
+
+@dataclass(frozen=True)
 class ExperimentSpec:
     """Select culture sizes, seeds, physical dimensions, task and optional measurements."""
 
@@ -39,7 +48,7 @@ class ExperimentSpec:
     density_per_mm2: float
     pitch_um: float
     record: tuple[str, ...]
-    task: PulseTest | BinaryTest
+    task: PulseTest | BinaryTest | CursorTrackingTest
 
 
 def integer_value(value: object, minimum: int, name: str) -> int:
@@ -123,6 +132,25 @@ def read_binary_test(settings: dict) -> BinaryTest:
     return BinaryTest(repetitions, interval, evaluations, tuple(c for c in CONDITIONS if c in conditions))
 
 
+def read_tracking_test(settings: dict) -> CursorTrackingTest:
+    """Validate the session length, initial target direction and optional orbit period.
+
+    @param settings: The cursor_tracking table from the test file.
+    @type settings: dict
+    @return: Tracking settings in ticks and heading indices.
+    @rtype: CursorTrackingTest
+    @raise ValueError: For missing fields, an invalid heading or a one-tick orbit.
+    """
+    if set(settings) != {"ticks", "start_heading", "target_period_ticks"}:
+        raise ValueError("cursor_tracking requires ticks, start_heading and target_period_ticks.")
+    ticks: int = integer_value(settings["ticks"], 1, "ticks")
+    heading: int = integer_value(settings["start_heading"], 0, "start_heading")
+    period: int = integer_value(settings["target_period_ticks"], 0, "target_period_ticks")
+    if heading >= 16 or period == 1:
+        raise ValueError("Use a heading from 0 to 15 and a period of zero (stationary) or at least two ticks.")
+    return CursorTrackingTest(ticks, heading, period)
+
+
 def read_specification(contents: bytes) -> ExperimentSpec:
     """Load exactly one task and validate every requested culture and output.
 
@@ -135,12 +163,14 @@ def read_specification(contents: bytes) -> ExperimentSpec:
     document: dict = tomllib.loads(contents.decode("utf-8"))
     fields = {"neuron_counts", "seeds", "density_per_mm2", "pitch_um", "record"}
     sections = set(document) - fields
-    if not fields.issubset(document) or sections not in ({"pulse_response"}, {"binary_discrimination"}):
-        raise ValueError(f"Specify {sorted(fields)} and one pulse_response or binary_discrimination table.")
+    readers = {"pulse_response": read_pulse_test, "binary_discrimination": read_binary_test,
+               "cursor_tracking": read_tracking_test}
+    if not fields.issubset(document) or len(sections) != 1 or not sections.issubset(readers):
+        raise ValueError(f"Specify {sorted(fields)} and exactly one task from {list(readers)}.")
     section: str = sections.pop()
     if not isinstance(document[section], dict):
         raise ValueError(f"{section} must be a TOML table.")
-    task = read_pulse_test(document[section]) if section == "pulse_response" else read_binary_test(document[section])
+    task = readers[section](document[section])
     for key in ("neuron_counts", "seeds", "record"):
         if not isinstance(document[key], list):
             raise ValueError(f"{key} must be an array.")

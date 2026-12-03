@@ -62,8 +62,55 @@ def export_reports(results: Path, output: Path) -> None:
     output.mkdir(parents=True, exist_ok=True)
     if "channel_counts" in runs[0]:
         export_channel_responses(runs, output)
+    elif "tracking" in runs[0]:
+        export_tracking_results(runs, output)
     else:
         export_learning_results(runs, output)
+
+
+def export_tracking_results(runs: list[dict], output: Path) -> None:
+    """Plot the target, cursor and tracking distance, and export one row per control tick.
+
+    @param runs: Tracking sessions from the same test specification.
+    @type runs: list[dict]
+    @param output: Destination directory for the figure and tables.
+    @type output: Path
+    """
+    figure = Figure(figsize=(10, 4.5), layout="constrained")
+    arena, errors = figure.subplots(1, 2)
+    samples: list[dict] = []
+    summary: list[dict] = []
+    target_xy = [row["target"] for row in runs[0]["trajectory"]]
+    target_x, target_y = zip(*target_xy)
+    arena.plot(target_x, target_y, "--", color="black", label="Target")
+    arena.scatter(target_x[0], target_y[0], color="black", marker="x")
+    for run in runs:
+        identity = dict(neurons=run["settings"]["neuron_count"], seed=run["settings"]["seed"],
+                        condition=run["condition"])
+        label: str = f"{identity['neurons']} cells, seed {identity['seed']}, {identity['condition']}"
+        trajectory: list[dict] = run["trajectory"]
+        tick_ms: float = run["tracking"]["tick_ms"]
+        cursor_x, cursor_y = zip((0, 0), *(row["cursor"] for row in trajectory))
+        arena.plot(cursor_x, cursor_y, label=label)
+        times = [(row["tick"] + 1) * tick_ms / 1000 for row in trajectory]
+        errors.plot(times, [row["error_after"] for row in trajectory], label=label)
+        summary.append(dict(**identity, ticks=len(trajectory), **run["tracking"]))
+        for time, row in zip(times, trajectory, strict=True):
+            votes = {f"motor_ch_{entry['motor']}": n for entry, n in
+                     zip(run["heading_map"], row["motor_counts"], strict=True)}
+            samples.append(dict(
+                **identity, tick=row["tick"], end_seconds=time,
+                target_x=row["target"][0], target_y=row["target"][1],
+                cursor_x=row["cursor"][0], cursor_y=row["cursor"][1],
+                sensory_heading=row["sensory_heading"], motor_heading=row["motor_heading"],
+                distance_before=row["error_before"], distance_after=row["error_after"], **votes,
+            ))
+    arena.set(xlim=(-1, 1), ylim=(-1, 1), aspect="equal", xlabel="Arena x", ylabel="Arena y")
+    arena.legend(fontsize="small")
+    errors.set(xlabel="Simulated time (s)", ylabel="Distance to target (arena units)", ylim=(0, None))
+    FigureCanvasAgg(figure).print_png(output / "tracking.png")
+    write_table(output / "tracking.csv", tuple(samples[0]), samples)
+    write_table(output / "tracking-summary.csv", tuple(summary[0]), summary)
 
 
 def export_channel_responses(runs: list[dict], output: Path) -> None:

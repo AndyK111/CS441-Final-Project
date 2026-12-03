@@ -2,7 +2,7 @@
 
 CS 441 final project · Andy Kempf and Dominick Hudson
 
-How does neuron count affect classification accuracy and the number of training repetitions needed for accuracy to stabilize? The simulator places neurons and electrodes on one plane. A test file selects what to stimulate, what to measure and which cultures to compare.
+How does neuron count affect classification accuracy and the number of training repetitions needed for accuracy to stabilize? The simulator places neurons and electrodes on one plane. A separate cursor-tracking task measures how closely the culture can follow a target in two dimensions.
 
 ## Run a test
 
@@ -25,7 +25,7 @@ Open `runs/pulse/report/channel-response.png` to see which channels detected spi
 | --- | --- | --- |
 | 1. Neuron placement | [neurons.py](src/cl1_sim/neurons.py) | Compute square area from count and density. Draw one seeded `(x, y)` position per neuron. |
 | 2. Electrode placement | [electrodes.py](src/cl1_sim/electrodes.py) | Center an 8 × 8 grid at the requested pitch. Map each contact to its SDK channel. |
-| 3. Test execution | [experiment/run.py](src/cl1_sim/experiment/run.py) | Read a [specification](src/cl1_sim/experiment/specification.py), run a pulse schedule or [binary training](src/cl1_sim/experiment/binary.py), and write JSON. |
+| 3. Test execution | [experiment/run.py](src/cl1_sim/experiment/run.py) | Read a [specification](src/cl1_sim/experiment/specification.py), run a pulse schedule, [binary training](src/cl1_sim/experiment/binary.py) or [cursor tracking](src/cl1_sim/experiment/tracking.py), and write JSON. |
 | 4. Electrode records | [electrode_io.py](src/cl1_sim/electrode_io.py) | Describe a pulse, a detected spike and a read window in shared units. |
 | 5. CL1 SDK | [sdk.py](src/cl1_sim/sdk.py) | The client sends pulses through `cl.Neurons`. The SDK producer passes delivered pulses to the model and returns its detections to the client. |
 | 6. Brian2 and Cleo | [simulation.py](src/cl1_sim/simulation.py) | Brian2 advances the neurons and synapses. The Cleo probe detects spikes near the contacts. |
@@ -66,7 +66,25 @@ The model uses leaky integrate-and-fire cells, 80% excitatory and 20% inhibitory
 
 ## Test specifications
 
-Every TOML file sets `neuron_counts`, `seeds`, `density_per_mm2`, `pitch_um` and `record`. Choose one of the two task tables below. To use 100-neuron increments, set `neuron_counts = [100, 200, 300, 400]` and extend the list as needed.
+Every TOML file sets `neuron_counts`, `seeds`, `density_per_mm2`, `pitch_um` and `record`. Choose one task table. To use 100-neuron increments, set `neuron_counts = [100, 200, 300, 400]` and extend the list as needed.
+
+### Cursor tracking
+
+The culture controls a cursor using 16 headings, spaced **22.5°** apart. Heading 0 points right, 4 up, 8 left and 12 down. Each heading has one sensory contact and one motor contact on separate strips of the electrode grid.
+
+| Array | Channel for heading `i` | Signal |
+| --- | --- | --- |
+| Sensory | `8 + i` (8–23) | Each contact gets two identical biphasic pulses per 40 ms tick. On the contact facing the target, delivery time jitters in proportion to distance, up to ±3.2 ms at one arena unit. At the target all pulses are regular. |
+| Motor | `40 + i` (40–55) | Each spike votes along its contact’s heading. The net vote selects the nearest of the 16 headings and sets step length, up to 0.08 arena units. Silence or canceling votes leave the cursor still. |
+
+For example, when the target lies northeast of the cursor, sensory channel 10 has irregular timing. A spike on motor channel 42 votes northeast. The cursor movement changes the offset used for the next tick. One SDK session runs continuously per culture and condition. Feedback comes from the changing target offset.
+
+```sh
+uv run --locked python -m cl1_sim run specs/cursor-tracking.toml --output runs/tracking
+uv run --locked python -m cl1_sim report runs/tracking --output runs/tracking/report
+```
+
+The [tracking specification](specs/cursor-tracking.toml) runs the same initial culture with plastic and frozen weights. Coordinates range from −1 to +1. The cursor starts at the origin. The example target completes a counterclockwise lap at a radius of 0.65. Set `target_period_ticks = 0` for a stationary target and `start_heading` to choose any of the 16 initial directions.
 
 ### Pulse response
 
@@ -92,6 +110,7 @@ The hypothesis is that larger cultures achieve higher stable accuracy. The direc
 | --- | --- |
 | Run JSON | Model version, physical settings, seed, condition and status. Binary runs include calibration counts, feedback exposure and frozen checkpoint scores. Optional `trials`, `spikes`, `pulses` and `layout` give finer detail. Binary records label calibration, training and evaluation separately. |
 | Pulse report | `channel-response.csv` and `channel-response.png` give the count at every active contact. |
+| Tracking report | `tracking.png` shows the cursor path and distance over time. `tracking.csv` gives positions, headings, motor counts and error per tick. `tracking-summary.csv` gives mean and final distance per culture. |
 | Learning report | `runs.csv` gives neuron count, seed, condition, calibration, final accuracy, plateau accuracy and training repetitions to plateau. `checkpoints.csv` and `accuracy-by-repetition.png` show the trajectory. `plateau-by-neuron-count.png` plots both plateau measures against culture size. |
 
 Plateau requires four successive checkpoint accuracies whose range is at most five percentage points. Training time is the repetition at the fourth checkpoint. Plateau accuracy is the mean of those four values. A completed run with no qualifying window has a blank plateau value.

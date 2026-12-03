@@ -12,7 +12,8 @@ from tempfile import NamedTemporaryFile
 from cl1_sim.electrode_io import ElectrodeEvent
 from cl1_sim.electrodes import ACTIVE_CHANNELS, place_electrodes
 from cl1_sim.experiment.binary import run_binary_test
-from cl1_sim.experiment.specification import BinaryTest, ExperimentSpec, PulseTest, read_specification
+from cl1_sim.experiment.specification import BinaryTest, CursorTrackingTest, ExperimentSpec, PulseTest, read_specification
+from cl1_sim.experiment.tracking import run_cursor_tracking
 from cl1_sim.neurons import place_neurons
 from cl1_sim.sdk import CultureSettings, open_electrodes
 
@@ -72,6 +73,8 @@ def run_culture(spec: ExperimentSpec, settings: CultureSettings, condition: str,
         )
     if isinstance(spec.task, PulseTest):
         run_pulse_test(settings, spec.task, result)
+    elif isinstance(spec.task, CursorTrackingTest):
+        run_cursor_tracking(settings, spec.task, condition, result)
     else:
         run_binary_test(settings, spec.task, condition, result, replay)
     return result
@@ -111,7 +114,11 @@ def run_experiment(spec_path: Path, output: Path) -> None:
     contents: bytes = spec_path.read_bytes()
     spec = read_specification(contents)
     signature: str = sha256(contents).hexdigest()
-    conditions = spec.task.conditions if isinstance(spec.task, BinaryTest) else ("pulse_response",)
+    conditions = ("pulse_response",)
+    if isinstance(spec.task, BinaryTest):
+        conditions = spec.task.conditions
+    elif isinstance(spec.task, CursorTrackingTest):
+        conditions = ("plastic", "frozen")
     output.mkdir(parents=True, exist_ok=True)
     publish_file(output / "specification.toml", contents)
     for count, seed in product(spec.neuron_counts, spec.seeds):
