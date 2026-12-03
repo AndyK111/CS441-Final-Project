@@ -1,0 +1,16 @@
+{
+  "runs": 60,
+  "checkpoints": 420,
+  "training_trials": 2880,
+  "evaluation_trials": 8400,
+  "utc_start": "2026-12-03T03:37:21.560565+00:00",
+  "utc_end": "2026-12-03T03:52:48.126168+00:00",
+  "elapsed_wall_s": 926.565603,
+  "summed_worker_wall_s": 7544.078828,
+  "independent_reproduction": {
+    "run_id": "n500-s2-primary-a3f56057295b",
+    "records": 203,
+    "records_sha256": "cb6d579c52641e0c8056d70a1f007da6f3834f221627b04c660a78725acd9b49",
+    "wall_s": 138.54313120799634
+  }
+}

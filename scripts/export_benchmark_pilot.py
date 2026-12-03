@@ -4,7 +4,6 @@ import argparse
 import csv
 import json
 from pathlib import Path
-from statistics import mean
 
 import matplotlib
 matplotlib.use("Agg")
@@ -13,27 +12,10 @@ import numpy as np
 
 from cl1_sim.benchmark.controls import CONDITIONS
 from cl1_sim.benchmark.task import TRIAL_FRAMES
+from cl1_sim.records.checkpoints import summarize_checkpoint
 from cl1_sim.records.sweep import RunLedger
 
 COLORS = {"primary": "#007d72", "none": "#396891", "replay": "#a84b0b", "frozen": "#724596"}
-
-
-def summarize_checkpoint(rows: list[dict]) -> dict:
-    """Calculate accuracy, silence, ties and group bias over one frozen evaluation block.
-
-    @param rows: All balanced evaluation trials at one repetition count.
-    @type rows: list[dict]
-    @return: One CSV row containing integer counts and mean fractional error.
-    @rtype: dict
-    """
-    scores = [row["observation"]["score"] for row in rows]
-    first = rows[0]
-    return dict(seed=first["seed"], neurons=first["neurons"], condition=first["condition"],
-                repetition=first["repetition"], trials=len(rows), correct=sum(s["correct"] for s in scores),
-                silent=sum(s["silent"] for s in scores), ties=sum(s["tied"] for s in scores),
-                predicted_a=sum(s["prediction"] == "A" for s in scores),
-                predicted_b=sum(s["prediction"] == "B" for s in scores),
-                mean_error=round(mean(s["error"] for s in scores), 5))
 
 
 def plot_pilot(output: Path, summaries: list[dict], positions: list[list[float]], training: list[dict]) -> None:
