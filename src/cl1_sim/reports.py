@@ -89,7 +89,8 @@ def export_tracking_results(runs: list[dict], output: Path) -> None:
                 target_x=row["target"][0], target_y=row["target"][1],
                 cursor_x=row["cursor"][0], cursor_y=row["cursor"][1],
                 sensory_heading=row["sensory_heading"], motor_heading=row["motor_heading"],
-                distance_before=row["error_before"], distance_after=row["error_after"], **votes,
+                distance_before=row["error_before"], distance_after=row["error_after"],
+                feedback=row.get("feedback"), exploration_heading=row.get("exploration_heading"), **votes,
             ))
     arena.set(xlim=(-1, 1), ylim=(-1, 1), aspect="equal", xlabel="Arena x", ylabel="Arena y")
     arena.legend(fontsize="small")

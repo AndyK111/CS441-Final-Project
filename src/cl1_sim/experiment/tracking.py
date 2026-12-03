@@ -8,7 +8,6 @@ from itertools import count
 from math import atan2, cos, dist, floor, fsum, hypot, sin, tau
 from random import Random
 from statistics import mean
-from threading import Event
 
 from cl1_sim.electrode_io import FRAME_US, ElectrodeEvent, ElectrodeRead, Phase, Pulse
 from cl1_sim.electrodes import MOTOR, REINFORCEMENT_CHANNEL, SENSORY
@@ -68,9 +67,9 @@ def observe_heading(
     @type client: SdkElectrodes
     @param heading: Sensory cue or silence.
     @type heading: int | None
-    @param explore: Optional motor contact to stimulate during practice.
+    @param explore: Optional motor contact used for exploration this tick.
     @type explore: int | None
-    @param feedback: Signed progress on the previous practice trial.
+    @param feedback: Signed reinforcement earned on the preceding tick.
     @type feedback: float
     @return: Counts in motor order, issued pulses and recorded events.
     @rtype: tuple[tuple[int, ...], list[Pulse], ElectrodeRead]
@@ -118,84 +117,6 @@ def move_cursor(cursor: Point, counts: tuple[int, ...]) -> tuple[Point, int | No
     return (x, y), heading
 
 
-def test_bearings(client: SdkElectrodes) -> int:
-    """Count unassisted responses within one heading of the target across all 16 cues.
-
-    @param client: Culture under evaluation with no motor probes or reward.
-    @type client: SdkElectrodes
-    @return: Number of correct bearings out of sixteen.
-    @rtype: int
-    """
-    correct: int = 0
-    for cue in range(HEADINGS):
-        counts, _, _ = observe_heading(client, cue)
-        _, heading = move_cursor((0.0, 0.0), counts)
-        if heading is not None and (heading - cue) % HEADINGS in (0, 1, HEADINGS - 1):
-            correct += 1
-    return correct
-
-
-@dataclass(frozen=True)
-class PracticeMove:
-    """One exploratory move from the origin and its signed reinforcement signal."""
-
-    trial: int
-    target: Point
-    cursor: Point
-    motor_counts: tuple[int, ...]
-    feedback: float
-
-
-def practice_movements(
-    client: SdkElectrodes,
-    seed: int,
-    reverse_reward: bool,
-    checkpoints: list[dict[str, int]],
-    stop: Event | None,
-) -> Generator[PracticeMove, None, None]:
-    """Let each cue elicit exploratory moves and reinforce the resulting progress.
-
-    @param client: Live culture that will later follow the target.
-    @type client: SdkElectrodes
-    @param seed: Reproducible order of exploratory trials.
-    @type seed: int
-    @param reverse_reward: Reverse feedback polarity for the causal control.
-    @type reverse_reward: bool
-    @param checkpoints: Append-only record of unassisted bearing scores.
-    @type checkpoints: list[dict[str, int]]
-    @param stop: Optional request to end practice early.
-    @type stop: Event | None
-    @return: Practice observations in the order they occurred.
-    @rtype: Generator[PracticeMove, None, None]
-    """
-    # Balance exploration across headings. Every target receives every possible probe.
-    trials: list[tuple[int, int]] = [(cue, probe) for cue in range(HEADINGS) for probe in range(HEADINGS)]
-    Random(seed).shuffle(trials)
-
-    feedback: float = 0.0
-    checkpoints.append(dict(trials=0, correct=test_bearings(client)))
-
-    for trial, (cue, probe) in enumerate(trials, start=1):
-        if stop is not None and stop.is_set():
-            return
-        counts, _, _ = observe_heading(client, cue, probe, feedback)
-        position, _ = move_cursor((0.0, 0.0), counts)
-
-        # Score the movement that actually occurred against a stationary unit-radius target.
-        progress: float = (1.0 - dist(position, UNIT_VECTORS[cue])) / MAX_STEP
-        feedback = round(max(-1.0, min(1.0, progress)), 1)
-        if reverse_reward:
-            feedback = -feedback
-
-        yield PracticeMove(trial, UNIT_VECTORS[cue], position, counts, feedback)
-
-        # Apply the pending outcome before testing the current weights without assistance.
-        if trial % 64 == 0:
-            observe_heading(client, None, feedback=feedback)
-            feedback = 0.0
-            checkpoints.append(dict(trials=trial, correct=test_bearings(client)))
-
-
 @dataclass(frozen=True)
 class TrackingTick:
     """Record one feedback window after the culture has moved the cursor."""
@@ -209,10 +130,12 @@ class TrackingTick:
     motor_counts: tuple[int, ...]
     error_before: float
     error_after: float
+    feedback: float
+    exploration_heading: int | None
 
 
 TrackingObservation = tuple[TrackingTick, list[Pulse], ElectrodeRead]
-TrackingSession = Generator[PracticeMove | TrackingObservation, None, None]
+TrackingSession = Generator[TrackingObservation, None, None]
 
 
 def iterate_tracking_ticks(
@@ -221,9 +144,6 @@ def iterate_tracking_ticks(
     condition: str,
     *,
     continuous: bool = False,
-    show_practice: bool = False,
-    checkpoints: list[dict[str, int]] | None = None,
-    stop: Event | None = None,
 ) -> TrackingSession:
     """Advance one continuous culture by one feedback window per iteration.
 
@@ -235,12 +155,6 @@ def iterate_tracking_ticks(
     @type condition: str
     @param continuous: Keep advancing the same culture until the caller closes the session.
     @type continuous: bool
-    @param show_practice: Yield each exploratory move for interactive playback.
-    @type show_practice: bool
-    @param checkpoints: Optional destination for unassisted bearing scores.
-    @type checkpoints: list[dict[str, int]] | None
-    @param stop: Viewer cancellation during practice.
-    @type stop: Event | None
     @return: Completed cursor steps with their scheduled pulses and SDK observations.
     @rtype: TrackingSession
     @raise RuntimeError: If the SDK moves or drops a scheduled sensory pulse.
@@ -248,12 +162,8 @@ def iterate_tracking_ticks(
     cursor: Point = (0.0, 0.0)
     ticks: Iterable[int] = count() if continuous else range(task.ticks)
     with open_electrodes(settings, freeze_frame=0 if condition == "frozen" else None) as client:
-        scores = [] if checkpoints is None else checkpoints
-        for move in practice_movements(client, settings.seed, condition == "reversed", scores, stop):
-            if show_practice:
-                yield move
-        if stop is not None and stop.is_set():
-            return
+        generator = Random(settings.seed)
+        feedback: float = 0.0
 
         for tick in ticks:
             # Measure the direction from the cursor to the current target.
@@ -261,9 +171,20 @@ def iterate_tracking_ticks(
             offset: Point = (target[0] - cursor[0], target[1] - cursor[1])
             cue = nearest_heading(*offset) if hypot(*offset) > MAX_STEP / 2 else None
 
-            # Send the cue through the culture, then move from its measured spikes.
-            motor_counts, pulses, observation = observe_heading(client, cue)
+            # Early random motor probes allow a weak circuit to discover useful moves.
+            # Their frequency decreases, while the same circuit keeps receiving feedback.
+            probe_rate: float = max(0.08, 0.8 / (1.0 + tick / 128))
+            probe = generator.randrange(HEADINGS) if cue is not None and generator.random() < probe_rate else None
+            motor_counts, pulses, observation = observe_heading(client, cue, probe, feedback)
             cursor, heading = move_cursor(cursor, motor_counts)
+
+            # Compare both cursor positions to this tick's target so its motion earns no reward.
+            error_before: float = hypot(*offset)
+            error_after: float = dist(target, cursor)
+            progress: float = (error_before - error_after) / MAX_STEP
+            feedback = round(max(-1.0, min(1.0, progress)), 1)
+            if condition == "reversed":
+                feedback = -feedback
 
             step = TrackingTick(
                 tick=tick,
@@ -273,8 +194,10 @@ def iterate_tracking_ticks(
                 sensory_heading=cue,
                 motor_heading=heading,
                 motor_counts=motor_counts,
-                error_before=hypot(*offset),
-                error_after=dist(target, cursor),
+                error_before=error_before,
+                error_after=error_after,
+                feedback=feedback,
+                exploration_heading=probe,
             )
             yield step, pulses, observation
 
@@ -293,8 +216,7 @@ def run_cursor_tracking(settings: CultureSettings, task: CursorTrackingTest, con
     @raise RuntimeError: If the SDK moves or drops a scheduled sensory pulse.
     """
     trajectory: list[dict] = []
-    result["practice"] = []
-    with closing(iterate_tracking_ticks(settings, task, condition, checkpoints=result["practice"])) as session:
+    with closing(iterate_tracking_ticks(settings, task, condition)) as session:
         for step, pulses, observation in session:
             trajectory.append(asdict(step))
             if "pulses" in result:
