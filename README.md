@@ -6,6 +6,12 @@ uv run --locked python -m cl1_sim watch
 
 Click **Start**. The orange target immediately begins its orbit. The teal cursor starts at the center with weak synapses. Its position and weights carry over from one tick and lap to the next until you click **Stop**. **Run again** starts a fresh seeded culture. The motor bars, signed feedback and distance plot update live. Use **Speed** to change the pace or uncheck **Continuous** to stop at the specification’s tick limit.
 
+## Culture geometry
+
+The simulated culture occupies a flat, circular chamber 19 mm across. A centered 8 × 8 address grid has 59 active contacts and 200 µm spacing. The physical contacts are 30 µm across. The model calculates stimulation and recording distance from each contact center. [Documented CL1 array](https://huggingface.co/datasets/reply-area42/cl1-reply-unimi-v3) · [Manufacturer drawing](https://www.multichannelsystems.com/sites/multichannelsystems.com/files/documents/data_sheets/Standard_60MEA_Layout.pdf)
+
+Set `neuron_counts` in the TOML file. Cells are sampled uniformly across the same chamber at every count. Doubling the count doubles the average density. Each sensory contact is assigned the nearest available cell for the tracking circuit. A pulse can produce little or no response when cells are far from the contact. Batch results report density in cells/mm². Add `"layout"` to `record` to export cell and contact positions in µm.
+
 ## One feedback loop
 
 [iterate_tracking_ticks](src/cl1_sim/experiment/tracking.py) runs the same loop for the viewer and the batch experiment.
@@ -29,7 +35,7 @@ Each batch run lasts the specified number of ticks. Compare normal feedback (`pl
 
 The [tracking specification](specs/tracking-demo.toml) controls the orbit and the culture. Earlier [separate-practice measurements](docs/reviews/synaptic-steering) and [classification results](data/neuron-count-v1) came from different protocols.
 
-### Eight-lap online check
+### Historical eight-lap check with contact-centered cells
 
 Mean distance in arena units, rounded to two decimals. Each run started with weak weights and kept one culture and one cursor for 768 ticks (96 per lap).
 
@@ -40,4 +46,4 @@ Mean distance in arena units, rounded to two decimals. Each run started with wea
 | 3 | Enabled | 0.26 | 0.19 |
 | 3 | Frozen | 0.86 | 0.97 |
 
-These are exploratory results for two 100-neuron layouts at 1,000 neurons/mm² and 40 µm pitch. Seed 2’s last lap averaged 0.46 after a preceding lap at 0.19.
+These measurements used the earlier contact-centered geometry for two 100-neuron layouts at 1,000 neurons/mm² and 40 µm pitch. Seed 2’s last lap averaged 0.46 after a preceding lap at 0.19.

@@ -263,7 +263,7 @@ def watch_cursor_tracking(specification: Path, condition: str, continuous: bool 
         plt.close(figure)
         raise ValueError("The live viewer needs a desktop Matplotlib backend, such as TkAgg or MacOSX.")
     figure.canvas.manager.set_window_title("CL1 cursor tracking")
-    settings = CultureSettings(spec.neuron_counts[0], spec.seeds[0], spec.density_per_mm2, spec.pitch_um)
+    settings = CultureSettings(spec.neuron_counts[0], spec.seeds[0])
     window = TrackingWindow(figure, settings, spec.task, condition, continuous, speed)
     try:
         plt.show(block=True)

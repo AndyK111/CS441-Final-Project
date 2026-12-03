@@ -3,18 +3,19 @@
 from dataclasses import asdict
 from hashlib import sha256
 from itertools import product
+from math import pi
 import json
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from cl1_sim.electrodes import place_electrodes
+from cl1_sim.electrodes import CHAMBER_DIAMETER_UM, ELECTRODE_DIAMETER_UM, ELECTRODE_PITCH_UM, place_electrodes
 from cl1_sim.experiment.specification import ExperimentSpec, read_specification
 from cl1_sim.experiment.tracking import run_cursor_tracking
 from cl1_sim.neurons import place_neurons
 from cl1_sim.sdk import CultureSettings
 
-MODEL_VERSION: str = "online-steering-v1"
+MODEL_VERSION: str = "fixed-chamber-v1"
 
 
 def run_culture(spec: ExperimentSpec, settings: CultureSettings, condition: str) -> dict:
@@ -30,14 +31,18 @@ def run_culture(spec: ExperimentSpec, settings: CultureSettings, condition: str)
     @rtype: dict
     """
     result: dict = dict(model=MODEL_VERSION, settings=asdict(settings), condition=condition, status="complete")
+    area_mm2: float = pi * (CHAMBER_DIAMETER_UM / 2000) ** 2
+    result["density_per_mm2"] = settings.neuron_count / area_mm2
     for measurement in spec.record:
         result[measurement] = []
     if "layout" in spec.record:
-        neurons = place_neurons(settings.neuron_count, settings.density_per_mm2, settings.seed, settings.pitch_um)
-        electrodes = place_electrodes(neurons.width_um, settings.pitch_um)
+        neurons = place_neurons(settings.neuron_count, settings.seed)
+        electrodes = place_electrodes()
         result["layout"] = dict(
-            width_um=neurons.width_um,
-            neurons_xy_um=neurons.xy_um.tolist(),
+            chamber_diameter_um=CHAMBER_DIAMETER_UM,
+            electrode_pitch_um=ELECTRODE_PITCH_UM,
+            electrode_diameter_um=ELECTRODE_DIAMETER_UM,
+            neurons_xy_um=neurons.tolist(),
             electrodes_xy_um=electrodes.tolist(),
         )
     run_cursor_tracking(settings, spec.task, condition, result)
@@ -84,7 +89,7 @@ def run_experiment(spec_path: Path, output: Path) -> None:
 
     # Compare the learning rule with matched frozen and reversed-reward controls.
     for count, seed in product(spec.neuron_counts, spec.seeds):
-        settings = CultureSettings(count, seed, spec.density_per_mm2, spec.pitch_um)
+        settings = CultureSettings(count, seed)
         for condition in ("plastic", "frozen", "reversed"):
             path = output / f"n{count}-seed{seed}-{condition}.json"
             if path.exists():

@@ -1,8 +1,6 @@
 # Small live tracking demonstration. Feedback trains the culture throughout the orbit.
 neuron_counts = [100]
 seeds = [2]
-density_per_mm2 = 1000
-pitch_um = 40
 record = []
 
 [cursor_tracking]

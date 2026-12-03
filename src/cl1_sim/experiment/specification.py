@@ -1,11 +1,7 @@
 """Read and validate the TOML experiment before opening an SDK session."""
 
 from dataclasses import dataclass
-from math import isfinite
 import tomllib
-
-from cl1_sim.electrodes import place_electrodes
-from cl1_sim.neurons import culture_width_um
 
 
 @dataclass(frozen=True)
@@ -23,8 +19,6 @@ class ExperimentSpec:
 
     neuron_counts: tuple[int, ...]
     seeds: tuple[int, ...]
-    density_per_mm2: float
-    pitch_um: float
     record: tuple[str, ...]
     task: CursorTrackingTest
 
@@ -76,7 +70,9 @@ def read_specification(contents: bytes) -> ExperimentSpec:
     @raise ValueError: For unknown keys, unsupported measurements or invalid geometry.
     """
     document: dict = tomllib.loads(contents.decode("utf-8"))
-    fields = {"neuron_counts", "seeds", "density_per_mm2", "pitch_um", "record"}
+    fields = {"neuron_counts", "seeds", "record"}
+    if {"density_per_mm2", "pitch_um"} & document.keys():
+        raise ValueError("Remove density_per_mm2 and pitch_um. The chamber and array now have fixed dimensions.")
     if set(document) != fields | {"cursor_tracking"} or not isinstance(document["cursor_tracking"], dict):
         raise ValueError("Supply the culture settings and one [cursor_tracking] table.")
     task = read_tracking_test(document["cursor_tracking"])
@@ -90,14 +86,8 @@ def read_specification(contents: bytes) -> ExperimentSpec:
         raise ValueError("Supply at least one culture size and one unsigned 32-bit seed.")
     if len(set(counts)) != len(counts) or len(set(seeds)) != len(seeds):
         raise ValueError("Culture sizes and seeds must be unique.")
-    density = document["density_per_mm2"]
-    pitch = document["pitch_um"]
-    for length in (density, pitch):
-        if type(length) not in (int, float) or not isfinite(length) or length <= 0:
-            raise ValueError("density_per_mm2 and pitch_um must be positive finite numbers.")
-    place_electrodes(culture_width_um(min(counts), density), pitch)
     records = tuple(document["record"])
     allowed = ("layout", "spikes", "pulses")
     if any(name not in allowed for name in records) or len(set(records)) != len(records):
         raise ValueError(f"Choose distinct measurements from {allowed}.")
-    return ExperimentSpec(counts, seeds, density, pitch, records, task)
+    return ExperimentSpec(counts, seeds, records, task)
