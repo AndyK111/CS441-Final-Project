@@ -12,7 +12,7 @@ def main() -> None:
     run.add_argument("specification", type=Path)
     run.add_argument("--output", type=Path, required=True)
     watch = commands.add_parser("watch", help="Watch a single cursor tracking session live.")
-    watch.add_argument("specification", type=Path, nargs="?", default=Path("specs/cursor-tracking.toml"))
+    watch.add_argument("specification", type=Path, nargs="?", default=Path("specs/tracking-demo.toml"))
     watch.add_argument("--condition", choices=("plastic", "frozen"), default="plastic")
     watch.add_argument("--continuous", action="store_true", help="Keep the same culture running past the tick limit.")
     watch.add_argument("--speed", type=float, default=1.0, help="Initial playback speed, from 0.1 to 4 (default 1).")

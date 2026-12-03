@@ -77,9 +77,9 @@ class TrackingWindow:
         self.target, = arena.plot([], [], "X", color="#bf520c", markersize=10, label="Target")
         arena.legend(loc="upper center", bbox_to_anchor=(0.5, -0.08), ncol=2, frameon=False)
 
-        self.bars = self.motor.bar(MOTOR, [0] * HEADINGS, color="#315d99")
+        self.bars = self.motor.bar(range(HEADINGS), [0] * HEADINGS, color="#315d99")
         self.motor.set(title="Motor spikes this tick", xlabel="Motor channel", ylabel="Detected spikes", ylim=(0, 4))
-        self.motor.set_xticks(MOTOR[::2])
+        self.motor.set_xticks(range(0, HEADINGS, 2), labels=MOTOR[::2])
         self.motor.yaxis.set_major_locator(MaxNLocator(integer=True))
         self.motor.spines[["right", "top"]].set_visible(False)
         self.status = figure.text(0.08, 0.15, "Ready")
@@ -145,7 +145,7 @@ class TrackingWindow:
         # The viewer owns the stopping decision so Continuous can change during a run.
         self.session = iterate_tracking_ticks(self.settings, self.task, self.condition, continuous=True)
         self.pending = self.worker.submit(next, self.session, None)
-        self.status.set_text("Starting the culture…")
+        self.status.set_text("Calibrating the 16 directions…")
         self.button.label.set_text("Stop")
         self.figure.canvas.draw_idle()
         self.timer.start()
@@ -164,7 +164,7 @@ class TrackingWindow:
             bar.set_height(count)
         if max(step.motor_counts) >= self.motor.get_ylim()[1]:
             self.motor.set_ylim(0, max(step.motor_counts) + 1)
-        seconds: float = step.end_frame * FRAME_US / 1_000_000
+        seconds: float = (step.tick + 1) * TICK_FRAMES * FRAME_US / 1_000_000
         tick_label: str = str(step.tick + 1)
         if not self.continuous.get_status()[0] and step.tick < self.task.ticks:
             tick_label += f"/{self.task.ticks}"

@@ -5,26 +5,26 @@ from collections.abc import Generator, Iterable
 from contextlib import closing
 from dataclasses import asdict, dataclass
 from itertools import count
-from math import atan2, cos, dist, floor, fsum, hypot, sin, tau
+from math import atan2, cos, dist, floor, hypot, sin, tau
 from random import Random
 from statistics import mean
 
+import numpy as np
+
 from cl1_sim.electrode_io import FRAME_US, ElectrodeEvent, ElectrodeRead, Phase, Pulse
 from cl1_sim.experiment.specification import CursorTrackingTest
-from cl1_sim.sdk import CultureSettings, open_electrodes
+from cl1_sim.sdk import CultureSettings, SdkElectrodes, open_electrodes
 
 Point = tuple[float, float]
 HEADINGS: int = 16
 ANGLE_STEP: float = tau / HEADINGS
 UNIT_VECTORS: tuple[Point, ...] = tuple((cos(i * ANGLE_STEP), sin(i * ANGLE_STEP)) for i in range(HEADINGS))
-SENSORY: tuple[int, ...] = tuple(range(8, 24))  # Two complete SDK grid columns per array.
-MOTOR: tuple[int, ...] = tuple(range(40, 56))
-PULSE_PERIOD: int = 500  # 20 ms between nominal pulses on a contact.
-TICK_FRAMES: int = 2 * PULSE_PERIOD
-MAX_JITTER_FRAMES: int = 80
-WAVEFORM: tuple[Phase, ...] = (Phase(160, 0.5), Phase(160, -0.5))
+# Both rings run counterclockwise from east. Each number is a physical SDK channel.
+SENSORY = (60, 61, 54, 47, 39, 23, 14, 5, 3, 2, 9, 16, 24, 40, 49, 58)
+MOTOR = (59, 53, 45, 46, 38, 30, 22, 13, 11, 10, 18, 17, 25, 41, 50, 51)
+TICK_FRAMES = 1000
+WAVEFORM = (Phase(160, 2.0), Phase(160, -2.0))
 TARGET_RADIUS: float = 0.65  # Arena coordinates run from -1 to +1 on both axes.
-STEP_PER_SPIKE: float = 0.012
 MAX_STEP: float = 0.08
 
 
@@ -59,55 +59,80 @@ def target_position(task: CursorTrackingTest, tick: int) -> Point:
     return TARGET_RADIUS * cos(angle), TARGET_RADIUS * sin(angle)
 
 
-def encode_target_offset(offset: Point, start_frame: int, generator: Random) -> list[Pulse]:
-    """Jitter the sensory contact facing the target while keeping pulse count and amplitude fixed.
+def observe_heading(client: SdkElectrodes, heading: int | None) -> tuple[tuple[int, ...], list[Pulse], ElectrodeRead]:
+    """Pulse one sensory contact and count the motor spikes in the following window.
 
-    @param offset: Target minus cursor in arena coordinates.
-    @type offset: Point
-    @param start_frame: Absolute SDK frame at the beginning of this tick.
-    @type start_frame: int
-    @param generator: Seeded timing noise for this tick.
-    @type generator: Random
-    @return: Two pulses per sensory contact in chronological order.
-    @rtype: list[Pulse]
+    @param client: Open SDK session with a running culture.
+    @type client: SdkElectrodes
+    @param heading: Sensory ring index, or None for silence.
+    @type heading: int | None
+    @return: Motor counts, issued pulses and observed events for this tick.
+    @rtype: tuple[tuple[int, ...], list[Pulse], ElectrodeRead]
+    @raise RuntimeError: When delivery differs from the requested schedule.
     """
-    heading: int | None = nearest_heading(*offset)
-    jitter_limit: float = MAX_JITTER_FRAMES * min(1.0, hypot(*offset))
     pulses: list[Pulse] = []
-    for slot in range(2):
-        shift: int = round(generator.uniform(-jitter_limit, jitter_limit))
-        for index, channel in enumerate(SENSORY):
-            nominal: int = start_frame + slot * PULSE_PERIOD + 100 + 16 * index
-            frame: int = nominal + shift if index == heading else nominal
-            pulses.append(Pulse(frame, channel, WAVEFORM))
-    return sorted(pulses, key=lambda pulse: (pulse.frame, pulse.channel))
+    if heading is not None:
+        # Repeat the cue four times within the 40 ms observation window.
+        for delay in (75, 325, 575, 825):
+            pulse = Pulse(client.frame + delay, SENSORY[heading], WAVEFORM)
+            client.send_pulse(pulse)
+            pulses.append(pulse)
+
+    observation = client.read_frames(TICK_FRAMES)
+    expected = tuple(ElectrodeEvent(p.frame, p.channel) for p in pulses)
+    if tuple(sorted(observation.delivered)) != expected:
+        raise RuntimeError("SDK pulse delivery differed from the requested schedule.")
+
+    counts = Counter(spike.channel for spike in observation.spikes)
+    return tuple(counts[ch] for ch in MOTOR), pulses, observation
 
 
-def move_cursor(cursor: Point, motor_counts: tuple[int, ...]) -> tuple[Point, int | None]:
-    """Sum the motor votes and advance on one of 16 headings, stopping at the arena wall.
+def calibrate_motor_patterns(client: SdkElectrodes, seed: int) -> np.ndarray:
+    """Measure the typical motor response to each known direction and to silence.
 
-    @param cursor: Current position in the square arena.
+    @param client: Live culture used for both calibration and tracking.
+    @type client: SdkElectrodes
+    @param seed: Seed for the order of calibration cues.
+    @type seed: int
+    @return: One average motor spike pattern per cue, with silence in the last row.
+    @rtype: numpy.ndarray
+    """
+    patterns = np.zeros((HEADINGS + 1, len(MOTOR)))
+    generator = Random(seed)
+    cues = list(range(HEADINGS + 1))
+
+    # Shuffle each pass to vary the preceding cue.
+    for _ in range(4):
+        generator.shuffle(cues)
+        for cue in cues:
+            heading = None if cue == HEADINGS else cue
+            counts, _, _ = observe_heading(client, heading)
+            patterns[cue] += counts
+    return patterns / 4
+
+
+def move_cursor(cursor: Point, counts: tuple[int, ...], patterns: np.ndarray) -> tuple[Point, int | None]:
+    """Take a fixed step toward the calibration pattern closest to the motor spikes.
+
+    @param cursor: Current arena coordinates.
     @type cursor: Point
-    @param motor_counts: Spike counts in heading order from the sixteen motor contacts.
-    @type motor_counts: tuple[int, ...]
-    @return: New cursor position and chosen heading, or None for no net vote.
+    @param counts: Spikes measured on the motor ring.
+    @type counts: tuple[int, ...]
+    @param patterns: Average motor counts for the sixteen directions and silence.
+    @type patterns: numpy.ndarray
+    @return: Updated position and decoded direction, or None at rest.
     @rtype: tuple[Point, int | None]
     """
-    x_vote: float = fsum(n * x for n, (x, _) in zip(motor_counts, UNIT_VECTORS, strict=True))
-    y_vote: float = fsum(n * y for n, (_, y) in zip(motor_counts, UNIT_VECTORS, strict=True))
-    heading = nearest_heading(x_vote, y_vote)
-    if heading is None:
+    # The decoder sees only electrode counts. Silence or an ambiguous match holds position.
+    distances = np.linalg.norm(patterns - counts, axis=1)
+    best = int(np.argmin(distances))
+    if not any(counts) or best == HEADINGS or np.count_nonzero(distances == distances[best]) > 1:
         return cursor, None
-    dx, dy = UNIT_VECTORS[heading]
-    step: float = min(MAX_STEP, STEP_PER_SPIKE * hypot(x_vote, y_vote))
-    # Shorten the whole step at a wall so contact with the wall preserves the chosen heading.
-    for position, velocity in zip(cursor, (dx, dy), strict=True):
-        if abs(velocity) > 1e-12:
-            wall: float = 1.0 if velocity > 0 else -1.0
-            step = min(step, (wall - position) / velocity)
-    next_x: float = max(-1.0, min(1.0, cursor[0] + step * dx))
-    next_y: float = max(-1.0, min(1.0, cursor[1] + step * dy))
-    return (next_x, next_y), heading
+
+    dx, dy = UNIT_VECTORS[best]
+    x = max(-1.0, min(1.0, cursor[0] + MAX_STEP * dx))
+    y = max(-1.0, min(1.0, cursor[1] + MAX_STEP * dy))
+    return (x, y), best
 
 
 @dataclass(frozen=True)
@@ -137,7 +162,7 @@ def iterate_tracking_ticks(
 ) -> TrackingSession:
     """Advance one continuous culture by one feedback window per iteration.
 
-    @param settings: Culture layout and seed.
+    @param settings: Culture layout and random seed.
     @type settings: CultureSettings
     @param task: Session length and target path.
     @type task: CursorTrackingTest
@@ -152,27 +177,24 @@ def iterate_tracking_ticks(
     cursor: Point = (0.0, 0.0)
     ticks: Iterable[int] = count() if continuous else range(task.ticks)
     with open_electrodes(settings, freeze_frame=0 if condition == "frozen" else None) as client:
+        patterns = calibrate_motor_patterns(client, settings.seed)
+
         for tick in ticks:
-            start_frame: int = client.frame
+            # Measure the direction from the cursor to the current target.
             target: Point = target_position(task, tick)
             offset: Point = (target[0] - cursor[0], target[1] - cursor[1])
-            generator = Random(f"tracking/{settings.seed}/{tick}")
-            pulses = encode_target_offset(offset, start_frame, generator)
-            for pulse in pulses:
-                client.send_pulse(pulse)
-            observation = client.read_frames(TICK_FRAMES)
-            expected = [ElectrodeEvent(pulse.frame, pulse.channel) for pulse in pulses]
-            if sorted(observation.delivered) != expected:
-                raise RuntimeError(f"Sensory pulse delivery differed at tick {tick}.")
-            counts = Counter(spike.channel for spike in observation.spikes)
-            motor_counts: tuple[int, ...] = tuple(counts[ch] for ch in MOTOR)
-            cursor, heading = move_cursor(cursor, motor_counts)
+            cue = nearest_heading(*offset) if hypot(*offset) > MAX_STEP / 2 else None
+
+            # Send the cue through the culture, then move from its measured spikes.
+            motor_counts, pulses, observation = observe_heading(client, cue)
+            cursor, heading = move_cursor(cursor, motor_counts, patterns)
+
             step = TrackingTick(
                 tick=tick,
                 end_frame=client.frame,
                 target=target,
                 cursor=cursor,
-                sensory_heading=nearest_heading(*offset),
+                sensory_heading=cue,
                 motor_heading=heading,
                 motor_counts=motor_counts,
                 error_before=hypot(*offset),
@@ -184,7 +206,7 @@ def iterate_tracking_ticks(
 def run_cursor_tracking(settings: CultureSettings, task: CursorTrackingTest, condition: str, result: dict) -> None:
     """Collect completed feedback windows and summarize the culture's tracking error.
 
-    @param settings: Culture layout and seed.
+    @param settings: Culture layout and random seed.
     @type settings: CultureSettings
     @param task: Session length and target path.
     @type task: CursorTrackingTest

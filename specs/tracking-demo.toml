@@ -1,0 +1,11 @@
+# Small live tracking demonstration. Each run begins with electrode calibration.
+neuron_counts = [100]
+seeds = [2]
+density_per_mm2 = 1000
+pitch_um = 40
+record = []
+
+[cursor_tracking]
+ticks = 192
+start_heading = 0
+target_period_ticks = 96
