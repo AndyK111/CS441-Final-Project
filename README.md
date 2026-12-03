@@ -79,6 +79,18 @@ The culture controls a cursor using 16 headings, spaced **22.5°** apart. Headin
 
 For example, when the target lies northeast of the cursor, sensory channel 10 has irregular timing. A spike on motor channel 42 votes northeast. The cursor movement changes the offset used for the next tick. One SDK session runs continuously per culture and condition. Feedback comes from the changing target offset.
 
+#### Watch the culture steer
+
+```sh
+uv run --locked python -m cl1_sim watch
+```
+
+Click **Start** in the desktop window. The orange cross is the target. The teal dot and trail show where motor spikes moved the cursor. Each bar counts spikes from one motor contact during the last 40 ms of simulated time. The next tick uses the updated cursor position. Wall-clock speed depends on how quickly the simulation finishes each tick.
+
+The viewer uses the first neuron count and seed in `specs/cursor-tracking.toml`. Pass another tracking TOML file to watch its culture, or add `--condition frozen` to hold synaptic weights fixed. **Run again** restarts from the same seed.
+
+#### Save a tracking experiment
+
 ```sh
 uv run --locked python -m cl1_sim run specs/cursor-tracking.toml --output runs/tracking
 uv run --locked python -m cl1_sim report runs/tracking --output runs/tracking/report

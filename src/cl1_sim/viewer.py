@@ -1,0 +1,176 @@
+"""Display a cursor tracking session as each SDK observation arrives."""
+
+from concurrent.futures import Future, ThreadPoolExecutor
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+from matplotlib.backend_bases import MouseEvent
+from matplotlib.figure import Figure
+from matplotlib.ticker import MaxNLocator
+from matplotlib.widgets import Button
+
+from cl1_sim.electrode_io import FRAME_US, ElectrodeRead, Pulse
+from cl1_sim.experiment.specification import CursorTrackingTest, read_specification
+from cl1_sim.experiment.tracking import (
+    HEADINGS,
+    MOTOR,
+    TICK_FRAMES,
+    Point,
+    TrackingSession,
+    TrackingTick,
+    iterate_tracking_ticks,
+    target_position,
+)
+from cl1_sim.sdk import CultureSettings
+
+
+class TrackingWindow:
+    """Draw observed positions and motor spikes while a worker advances the SDK."""
+
+    def __init__(
+        self,
+        figure: Figure,
+        settings: CultureSettings,
+        task: CursorTrackingTest,
+        condition: str,
+    ) -> None:
+        """Lay out the arena and motor contacts and wait for the Start button.
+
+        @param figure: Native figure owned by the GUI thread.
+        @type figure: Figure
+        @param settings: Culture geometry and random seed.
+        @type settings: CultureSettings
+        @param task: Target motion and session length.
+        @type task: CursorTrackingTest
+        @param condition: Plastic or frozen weights.
+        @type condition: str
+        """
+        self.figure = figure
+        self.task = task
+        self.settings = settings
+        self.condition = condition
+        self.path: list[Point] = []
+        self.worker = ThreadPoolExecutor(max_workers=1)
+        self.session: TrackingSession | None = None
+        self.pending: Future[tuple[TrackingTick, list[Pulse], ElectrodeRead] | None] | None = None
+
+        arena, self.motor = figure.subplots(1, 2, gridspec_kw={"width_ratios": [1.25, 1]})
+        figure.subplots_adjust(left=0.08, right=0.97, bottom=0.23, top=0.79, wspace=0.24)
+        figure.suptitle(f"Cursor tracking   ·   {settings.neuron_count} neurons   ·   {condition}   ·   seed {settings.seed}")
+        arena.set(xlim=(-1.06, 1.06), ylim=(-1.06, 1.06), aspect="equal", title="Tracking arena")
+        arena.set_xticks([-1, 0, 1])
+        arena.set_yticks([-1, 0, 1])
+        arena.grid(alpha=0.2)
+        self.trail, = arena.plot([], [], color="#007f83", alpha=0.5)
+        self.cursor, = arena.plot([], [], "o", color="#007f83", label="Cursor")
+        self.target, = arena.plot([], [], "X", color="#bf520c", markersize=10, label="Target")
+        arena.legend(loc="upper center", bbox_to_anchor=(0.5, -0.08), ncol=2, frameon=False)
+
+        self.bars = self.motor.bar(MOTOR, [0] * HEADINGS, color="#315d99")
+        self.motor.set(title="Motor spikes this tick", xlabel="Motor channel", ylabel="Detected spikes", ylim=(0, 4))
+        self.motor.set_xticks(MOTOR[::2])
+        self.motor.yaxis.set_major_locator(MaxNLocator(integer=True))
+        self.motor.spines[["right", "top"]].set_visible(False)
+        self.status = figure.text(0.08, 0.08, "Ready")
+        self.button = Button(figure.add_axes((0.78, 0.054, 0.18, 0.065)), "Start")
+        self.button.on_clicked(self.start_session)
+        self.timer = figure.canvas.new_timer(interval=round(TICK_FRAMES * FRAME_US / 1000))
+        self.timer.add_callback(self.show_completed_tick)
+        self.reset_plot()
+
+    def reset_plot(self) -> None:
+        """Place both markers at their starting positions and clear the last run."""
+        self.path = [(0.0, 0.0)]
+        self.cursor.set_data([0], [0])
+        self.trail.set_data([], [])
+        target_x, target_y = target_position(self.task, 0)
+        self.target.set_data([target_x], [target_y])
+        for bar in self.bars:
+            bar.set_height(0)
+        self.motor.set_ylim(0, 4)
+
+    def start_session(self, event: MouseEvent) -> None:
+        """Schedule the first observation from a fresh copy of the seeded culture.
+
+        @param event: Start button click.
+        @type event: MouseEvent
+        """
+        self.reset_plot()
+        self.session = iterate_tracking_ticks(self.settings, self.task, self.condition)
+        self.pending = self.worker.submit(next, self.session, None)
+        self.status.set_text("Starting the culture…")
+        self.button.label.set_text("Running")
+        self.button.set_active(False)
+        self.figure.canvas.draw_idle()
+        self.timer.start()
+
+    def draw_tick(self, step: TrackingTick) -> None:
+        """Show the cursor movement and electrode counts from the same observation.
+
+        @param step: Feedback window just completed by the simulator.
+        @type step: TrackingTick
+        """
+        self.path.append(step.cursor)
+        self.trail.set_data(*zip(*self.path))
+        self.cursor.set_data([step.cursor[0]], [step.cursor[1]])
+        self.target.set_data([step.target[0]], [step.target[1]])
+        for bar, count in zip(self.bars, step.motor_counts, strict=True):
+            bar.set_height(count)
+        if max(step.motor_counts) >= self.motor.get_ylim()[1]:
+            self.motor.set_ylim(0, max(step.motor_counts) + 1)
+        seconds: float = step.end_frame * FRAME_US / 1_000_000
+        self.status.set_text(
+            f"Tick {step.tick + 1}/{self.task.ticks}     {seconds:.2f} s simulated     Distance {step.error_after:.3f}"
+        )
+
+    def show_completed_tick(self) -> None:
+        """Draw the next observation when ready and request the following window."""
+        if self.pending is None or not self.pending.done() or self.session is None:
+            return
+        try:
+            observation = self.pending.result()
+        except Exception as error:
+            self.status.set_text(f"Session failed · {error}")
+            observation = None
+        if observation is None:
+            self.timer.stop()
+            self.pending = None
+            self.session = None
+            self.button.label.set_text("Run again")
+            self.button.set_active(True)
+        else:
+            self.draw_tick(observation[0])
+            self.pending = self.worker.submit(next, self.session, None)
+        self.figure.canvas.draw_idle()
+
+    def close(self) -> None:
+        """Finish any pending read and release the SDK producer on its owning thread."""
+        self.timer.stop()
+        if self.session is not None:
+            self.worker.submit(self.session.close)
+        self.worker.shutdown(wait=True)
+
+
+def watch_cursor_tracking(specification: Path, condition: str) -> None:
+    """Open a live window for the first neuron count and seed in a tracking specification.
+
+    @param specification: Path to the tracking TOML file.
+    @type specification: Path
+    @param condition: Plastic or frozen weights.
+    @type condition: str
+    @raise ValueError: For an incompatible task or a noninteractive display backend.
+    """
+    spec = read_specification(specification.read_bytes())
+    if not isinstance(spec.task, CursorTrackingTest):
+        raise ValueError("Choose a specification with a [cursor_tracking] task.")
+    figure: Figure = plt.figure(figsize=(10, 5.6))
+    if figure.canvas.required_interactive_framework is None:
+        plt.close(figure)
+        raise ValueError("The live viewer needs a desktop Matplotlib backend, such as TkAgg or MacOSX.")
+    figure.canvas.manager.set_window_title("CL1 cursor tracking")
+    settings = CultureSettings(spec.neuron_counts[0], spec.seeds[0], spec.density_per_mm2, spec.pitch_um)
+    window = TrackingWindow(figure, settings, spec.task, condition)
+    try:
+        plt.show(block=True)
+    finally:
+        window.close()
