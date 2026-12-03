@@ -1,158 +1,99 @@
-# CL1 neural culture simulator
+# Planar CL1 simulator
 
 CS 441 final project · Andy Kempf and Dominick Hudson
 
-How does neuron count affect the accuracy of a simulated neural culture and the number of training repetitions it takes for accuracy to stabilize? We will train cultures of different sizes to distinguish the same two electrical patterns.
+How does neuron count affect classification accuracy and the number of training repetitions needed for accuracy to stabilize? The simulator places neurons and electrodes on one plane. A test file selects what to stimulate, what to measure and which cultures to compare.
 
-> [!NOTE]
-> The revised experiment holds neuron density fixed and checks whether both output regions can be read before training. [Calibration pilot](docs/reviews/readout/README.md) · [Original fixed-volume dataset review](docs/reviews/dataset/README.md)
+## Run a test
 
-## Local setup
-
-Install uv and run these commands from the repository root. [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/)
+Install uv and run these commands from the repository root. The first command creates the project’s local Python 3.13 virtual environment.
 
 ```sh
 uv sync --locked
+uv run --locked python -m cl1_sim run specs/pulse-response.toml --output runs/pulse
+uv run --locked python -m cl1_sim report runs/pulse --output runs/pulse/report
 uv run --locked pytest -q
 ```
 
-The first command creates a local `.venv/` using the interpreter in `.python-version` and dependencies in `uv.lock`. The second runs the test suite, including a client session with the SDK’s shared-memory producer.
-
-### Package layout
-
-Shared package and test settings live in `pyproject.toml`. Tests live in `tests/`.
-
-| Package under `src/cl1_sim/` | Responsibility |
-| --- | --- |
-| `culture` | Neuron geometry, connectivity, dynamics and plasticity |
-| `electrodes` | Stimulation and spike recording |
-| `bridge` | SDK clock, event batches and simulation data source |
-| `benchmark` | Input patterns, decoding and feedback |
-| `records` | Parameter sweeps, checkpoints and run records |
-| `analysis` | Plateau metrics, tables and figures |
+Open `runs/pulse/report/channel-response.png` to see which channels detected spikes. The CSV beside it contains the counts. Run the learning benchmark the same way using [neuron-count.toml](specs/neuron-count.toml) and a separate results directory.
 
 ## Implementation
 
-The benchmark sends stimulation commands and reads spikes through the standard Cortical Labs CL1 interface.
+**Start at [run_experiment() in experiment/run.py](src/cl1_sim/experiment/run.py).** It reads the test file, selects each neuron count, seed and condition, runs the task, and saves its measurements. The report command can run later from those saved files.
+
+| Unit | Where to look | Decision or action |
+| --- | --- | --- |
+| 1. Neuron placement | [neurons.py](src/cl1_sim/neurons.py) | Compute square area from count and density. Draw one seeded `(x, y)` position per neuron. |
+| 2. Electrode placement | [electrodes.py](src/cl1_sim/electrodes.py) | Center an 8 × 8 grid at the requested pitch. Map each contact to its SDK channel. |
+| 3. Test execution | [experiment/run.py](src/cl1_sim/experiment/run.py) | Read a [specification](src/cl1_sim/experiment/specification.py), run a pulse schedule or [binary training](src/cl1_sim/experiment/binary.py), and write JSON. |
+| 4. Electrode records | [electrode_io.py](src/cl1_sim/electrode_io.py) | Describe a pulse, a detected spike and a read window in shared units. |
+| 5. CL1 SDK | [sdk.py](src/cl1_sim/sdk.py) | The client sends pulses through `cl.Neurons`. The SDK producer passes delivered pulses to the model and returns its detections to the client. |
+| 6. Brian2 and Cleo | [simulation.py](src/cl1_sim/simulation.py) | Brian2 advances the neurons and synapses. The Cleo probe detects spikes near the contacts. |
+| 7. Result exports | [reports.py](src/cl1_sim/reports.py) | Read saved measurements and export CSV tables and PNG graphs. |
 
 ```mermaid
 flowchart LR
-    sdk("CL1 SDK") -->|Pulse command| bridge("SDK bridge")
-    bridge -->|Electrode current| net("Brian2 culture")
-    net -->|Neural spikes| probe("Cleo probe")
-    probe -->|Detected spikes| bridge
-    bridge -->|Channel and time| sdk
-    style sdk fill:#dbeafe,stroke:#2563eb,color:#172554
-    style bridge fill:#fef3c7,stroke:#b45309,color:#451a03
-    style net fill:#ede9fe,stroke:#7c3aed,color:#3b0764
-    style probe fill:#ccfbf1,stroke:#0f766e,color:#134e4a
+    test["Test specification"] --> runner["Experiment"]
+    runner -->|Pulse| sdk["CL1 SDK"]
+    sdk -->|Delivered pulse| model["Brian2 + Cleo"]
+    model -->|Detected spikes| sdk
+    sdk -->|Spikes and acknowledgments| runner
+    runner --> files["Run JSON"]
+    files --> report["CSV and PNG"]
+    style test fill:#dbeafe,stroke:#2563eb,color:#172554
+    style runner fill:#dbeafe,stroke:#2563eb,color:#172554
+    style sdk fill:#fef3c7,stroke:#b45309,color:#451a03
+    style model fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+    style files fill:#ccfbf1,stroke:#0f766e,color:#134e4a
+    style report fill:#ccfbf1,stroke:#0f766e,color:#134e4a
 ```
 
-### Experiment driver
+### Electrode input and output
 
-Start at [`benchmark/run.py`](src/cl1_sim/benchmark/run.py). Its `main()` parses the command and calls the following functions in order.
-
-| Level | Entry point | Responsibility |
+| Record | Fields | Example |
 | --- | --- | --- |
-| Experiment | [`run_sweep()`](src/cl1_sim/records/sweep.py) | Choose neuron count, seed and condition. Open or resume the run ledger. |
-| One condition | [`run_control_condition()`](src/cl1_sim/benchmark/controls.py) | Select geometry, validate the readout and bind the feedback rule. |
-| Training | [`train_with_checkpoints()`](src/cl1_sim/benchmark/training.py) | Alternate training blocks and frozen evaluations. |
-| One trial | [`run_electrode_trial()`](src/cl1_sim/benchmark/trial.py) | Present one cue, count output spikes and apply feedback. |
-| Simulator | [`CultureDataSource`](src/cl1_sim/bridge/source.py) | Own the Brian2 culture and Cleo electrodes inside the SDK producer. |
+| Input pulse | Absolute frame, channel, ordered phases of `[duration_us, current_ua]` | At frame 2, channel 18 receives +2 µA for 160 µs, then −2 µA for 160 µs. |
+| Output spike | Absolute frame, channel | A spike at frame 12 on channel 18 was detected 480 µs after the session began. |
+| Pulse acknowledgment | Absolute frame, channel | The SDK confirms when and where it delivered the pulse. |
 
-Run a small fixed-density experiment with the command below. The protocol name forms part of the run ID. The CLI default, `binary-v1`, reproduces the original fixed-volume experiment.
+One frame is 40 µs. Reads cover the start frame through the frame before the end. A neuron spike becomes observable when its integration step completes. Channels 0, 7, 56 and 63 are grounds. Channel 4 is the reference.
 
-```sh
-uv run --locked python -m cl1_sim.benchmark.run --protocol constant-density-v2 --output runs/density-pilot --neurons 100 500 1000 --seeds 2 --conditions primary --repetitions 4 --interval 2 --evaluation-trials 4
-```
+### Geometry and simulation
 
-### Brian2
+The test sets density in neurons/mm² and electrode pitch in µm. Doubling neuron count doubles the culture area. The centered electrode grid keeps the same physical size. Both placement units produce two coordinates. Cleo receives a zero height when the model attaches the probe.
 
-Brian2 simulates spiking neurons and their synapses. Our model places excitatory and inhibitory neurons in a three-dimensional culture, favors nearby connections, and lets spike timing change their strength. [Brian2 plasticity example](https://brian2.readthedocs.io/en/stable/examples/synapses.STDP.html)
+The model uses leaky integrate-and-fire cells, 80% excitatory and 20% inhibitory. Nearby cells are more likely to connect. The connections form once, and spike timing can change excitatory weights during training. Stimulation falls off with distance from the contact. Coupling, background drive and synaptic parameters are model assumptions. The biological motivation for a planar culture comes from the original DishBrain monolayer experiment. [DishBrain study](https://doi.org/10.1016/j.neuron.2022.09.001)
 
-### Cleo
+## Test specifications
 
-Cleo models instruments around a Brian2 network. Its virtual probes detect nearby spikes and report the electrode channel and time of each detection. [Cleo electrode models](https://cleosim.readthedocs.io/stable/reference/ephys.html)
+Every TOML file sets `neuron_counts`, `seeds`, `density_per_mm2`, `pitch_um` and `record`. Choose one of the two task tables below. To use 100-neuron increments, set `neuron_counts = [100, 200, 300, 400]` and extend the list as needed.
 
-### CL1 simulator
+### Pulse response
 
-The Cortical Labs SDK lets a CL1 application run locally with synthetic data or recorded activity. It also accepts a custom data source that can respond to stimulation from the application. [CL1 simulator API](https://docs.corticallabs.com/cl/sim)
+[pulse-response.toml](specs/pulse-response.toml) specifies an observation duration and individual pulses. Each pulse gives the delivery frame, contact and waveform. Repeated pulses on one contact must allow the SDK’s 5 ms spacing and at least 80 µs of notice after the previous waveform. The run always saves spike counts per active channel. Request `layout`, `pulses` or `spikes` to save individual positions, waveforms or detections.
 
-### Simulation bridge
+### Binary discrimination
 
-The bridge converts committed SDK pulses into electrode currents and advances Brian2 through completed 100 µs steps. Each SDK read returns the new Cleo detections in its frame interval. [Timing and batch boundaries](docs/reviews/backend/README.md)
+[neuron-count.toml](specs/neuron-count.toml) specifies training repetitions, checkpoint spacing, evaluation size and conditions. The example has a small budget to exercise the pipeline.
 
-To use the backend with an existing CL1 Python client, set these variables before starting the client from the project environment.
-
-```sh
-export CL_SDK_DATA_SOURCE=cl1_sim.bridge.source:CultureDataSource
-export CL_SDK_ACCELERATED_TIME=1
-```
-
-The default culture has 100 neurons. To select a size and a placement seed, set `CL_SDK_DATA_SOURCE_CONFIG='{"neuron_count":500,"placement_seed":1}'` in the client environment.
-
-## Project details
-
-### Biological rationale
-
-In the model, nearby neurons are more likely to connect, and the timing of their spikes can change the strength of those connections. The revised design adds neurons by increasing the culture area at a fixed depth and density. It measures how a larger network responds through the same central electrode array. Neurons near the culture boundary can still have fewer neighbors. The training protocol draws on DishBrain’s use of electrical feedback with living neuron cultures. [DishBrain study, Kagan et al. (2022)](https://doi.org/10.1016/j.neuron.2022.09.001)
-
-### Hypotheses
-
-| Outcome | Expected relationship with neuron count | Null hypothesis |
-| --- | --- | --- |
-| Accuracy at plateau | Cultures with more neurons will classify a larger fraction of patterns correctly. | Plateau accuracy has no systematic relationship with neuron count. |
-| Training repetitions to plateau | Open question. Larger cultures could settle in fewer or more repetitions. | Repetitions to plateau have no systematic relationship with neuron count. |
-
-### Relevance to AI
-
-The culture acts as a binary classifier. Comparing neuron counts shows how model size relates to classification accuracy and how many training examples the classifier needs to reach stable performance.
-
-### Benchmark problem
-
-Every neuron count will use the same **binary pattern discrimination** task. The culture must identify which of two input electrode groups received a pulse pattern. Both patterns deliver the same energy and occur equally often in random order. A random A/B guess has 50% expected accuracy.
-
-| Input | Correct response in an example run |
-| --- | --- |
-| Pattern A stimulates input group A | Output group 1 rises further above its resting activity |
-| Pattern B stimulates input group B | Output group 2 rises further above its resting activity |
-
-The two output groups have equal size and are separate from the input electrodes. The assignment stays fixed within a run and swaps across seeds to balance any advantage from electrode placement.
-
-#### Readout calibration
-
-A frozen copy of each seeded culture measures resting activity. The program then stimulates each output pair directly ten times. Each pair must be identified correctly at least eight times. A failed check is recorded as `calibration_failed`. Training starts in a fresh copy of a passing culture with the decoder fixed. Report calibration pass counts at every size alongside training outcomes. [Calibration protocol](docs/reviews/readout/README.md)
-
-#### Training trial
-
-1. **Stimulate.** Present one input pattern.
-2. **Score.** Count output spikes in a fixed window after the stimulus and before feedback. Subtract each group’s mean resting count and clip at zero. The group with more excess spikes sets the prediction. Error is the fraction of excess spikes outside the expected group. A tie counts as incorrect with error 0.5, and silence counts as incorrect with error 1.
-3. **Apply feedback.** After a wrong answer, deliver bounded random pulses scaled to the error. After a correct answer, skip the pulses. Allow the same recovery time before each new trial.
-
-### Controls
-
-Compare neuron counts under the same feedback rule, with cell density, culture depth, electrode pitch, electrode placement relative to the center, and trial timing held fixed. The additional control runs help interpret the primary results.
-
-| Training condition | Synaptic weights | Feedback pulses |
-| --- | --- | --- |
-| Primary | Adapt | Triggered by the current error |
-| No feedback | Adapt | None |
-| Replayed feedback | Adapt | Copied from a paired primary run |
-| Frozen weights | Fixed | Triggered by the current error |
-
-### Data collection and evaluation
-
-The experiment compares **100, 500, and 1,000 neurons** using five independent seeds per condition and the same maximum number of training repetitions. Each presentation of a training pattern counts as one repetition. Evaluation trials do not advance that count.
-
-| Record | Data to collect |
-| --- | --- |
-| Each trial | Run ID, phase, training repetition count, simulated time, input pattern, spike count per output group, prediction, error, and pulses delivered |
-| Each run | Seed, neuron count, condition, settings, software versions, hardware, simulated time, wall-clock time, and completion status |
-| Network diagnostics | Synapse count, connections per neuron, firing rates, weight distributions, and rates of silence and ties |
-
-Measure accuracy before training and after fixed numbers of repetitions using balanced evaluation trials with feedback off and weights frozen. The original benchmark used 48 training repetitions, evaluated every eight, and confirmed stability over three consecutive checkpoint intervals. The revised readout pilot checks the measurement before a new training sweep. [Original protocol](docs/reviews/benchmark/README.md#proposed-protocol-for-approval)
-
-For each neuron count, report **accuracy at plateau** and **training repetitions to plateau** for each seed. If a run ends before accuracy stabilizes, report its final accuracy and mark the plateau as unreached.
+1. **Calibrate.** Measure resting activity on a frozen copy. Directly pulse each output group ten times. Each group must win at least eight of its ten probes.
+2. **Train.** Stimulate input A (17, 18) or B (45, 46). Count spikes over 20 ms at output A (11, 12) and B (51, 52). The larger count above rest is the prediction. The target mapping swaps on odd seeds. Silence and ties count as incorrect.
+3. **Apply feedback.** In the primary condition a wrong response triggers pulses on a subset of feedback contacts. Fractional output error sets the dose. The second 20 ms window gives every trial the same recovery time. The other conditions are `none`, `frozen` and `replay`. Replay requires a paired primary run.
+4. **Evaluate.** Rebuild the seeded training history to each checkpoint. Freeze the weights and score balanced trials with feedback off. Accuracy is the fraction correct. Evaluation trials do not advance the training count.
 
 > [!IMPORTANT]
-> Report unreadable cultures separately. A calibration failure supplies no classification accuracy or training time. Accuracy among passing cultures describes that subset.
+> A culture that fails the output probe records `calibration_failed`. Its accuracy and training time are missing. A culture that passes can still score zero. Keep both outcomes visible when comparing neuron counts.
+
+### Project measures
+
+The hypothesis is that larger cultures achieve higher stable accuracy. The direction of any change in training time is open. The null hypothesis for each outcome is that it has no systematic relationship with neuron count. The AI task is binary classification through an electrode interface.
+
+| Saved result | Contents |
+| --- | --- |
+| Run JSON | Model version, physical settings, seed, condition and status. Binary runs include calibration counts, feedback exposure and frozen checkpoint scores. Optional `trials`, `spikes`, `pulses` and `layout` give finer detail. Binary records label calibration, training and evaluation separately. |
+| Pulse report | `channel-response.csv` and `channel-response.png` give the count at every active contact. |
+| Learning report | `runs.csv` gives neuron count, seed, condition, calibration, final accuracy, plateau accuracy and training repetitions to plateau. `checkpoints.csv` and `accuracy-by-repetition.png` show the trajectory. `plateau-by-neuron-count.png` plots both plateau measures against culture size. |
+
+Plateau requires four successive checkpoint accuracies whose range is at most five percentage points. Training time is the repetition at the fourth checkpoint. Plateau accuracy is the mean of those four values. A completed run with no qualifying window has a blank plateau value.
+
+Rerunning the same specification in its output directory reuses completed runs. An interrupted culture restarts from its seed. Each directory keeps a copy of the test file. Earlier volume-model code and measurements are indexed in the [historical archive](archive/volume-model/README.md).

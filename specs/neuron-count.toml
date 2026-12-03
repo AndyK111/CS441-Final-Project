@@ -1,0 +1,12 @@
+# A small paired test. Four checkpoints allow the first possible plateau assessment.
+neuron_counts = [100, 200]
+seeds = [2]
+density_per_mm2 = 1000
+pitch_um = 40
+record = ["trials"]
+
+[binary_discrimination]
+repetitions = 6
+checkpoint_interval = 2
+evaluation_trials = 4
+conditions = ["primary"]
