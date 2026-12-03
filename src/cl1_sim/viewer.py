@@ -1,5 +1,6 @@
 """Display a cursor tracking session as each SDK observation arrives."""
 
+from collections import deque
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
@@ -7,7 +8,7 @@ import matplotlib.pyplot as plt
 from matplotlib.backend_bases import MouseEvent
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
-from matplotlib.widgets import Button
+from matplotlib.widgets import Button, CheckButtons, Slider
 
 from cl1_sim.electrode_io import FRAME_US, ElectrodeRead, Pulse
 from cl1_sim.experiment.specification import CursorTrackingTest, read_specification
@@ -33,6 +34,8 @@ class TrackingWindow:
         settings: CultureSettings,
         task: CursorTrackingTest,
         condition: str,
+        continuous: bool = False,
+        speed: float = 1.0,
     ) -> None:
         """Lay out the arena and motor contacts and wait for the Start button.
 
@@ -44,18 +47,26 @@ class TrackingWindow:
         @type task: CursorTrackingTest
         @param condition: Plastic or frozen weights.
         @type condition: str
+        @param continuous: Initial setting for running past the specification's tick limit.
+        @type continuous: bool
+        @param speed: Requested simulated seconds per wall-clock second.
+        @type speed: float
+        @raise ValueError: For a speed outside the slider's range.
         """
+        if not 0.1 <= speed <= 4:
+            raise ValueError("Choose a speed between 0.1 and 4.")
         self.figure = figure
         self.task = task
         self.settings = settings
         self.condition = condition
-        self.path: list[Point] = []
+        self.path: deque[Point] = deque(maxlen=500)  # Recent positions shown in the live trail.
+        self.stop_requested: bool = False
         self.worker = ThreadPoolExecutor(max_workers=1)
         self.session: TrackingSession | None = None
         self.pending: Future[tuple[TrackingTick, list[Pulse], ElectrodeRead] | None] | None = None
 
         arena, self.motor = figure.subplots(1, 2, gridspec_kw={"width_ratios": [1.25, 1]})
-        figure.subplots_adjust(left=0.08, right=0.97, bottom=0.23, top=0.79, wspace=0.24)
+        figure.subplots_adjust(left=0.08, right=0.97, bottom=0.30, top=0.86, wspace=0.24)
         figure.suptitle(f"Cursor tracking   ·   {settings.neuron_count} neurons   ·   {condition}   ·   seed {settings.seed}")
         arena.set(xlim=(-1.06, 1.06), ylim=(-1.06, 1.06), aspect="equal", title="Tracking arena")
         arena.set_xticks([-1, 0, 1])
@@ -71,16 +82,44 @@ class TrackingWindow:
         self.motor.set_xticks(MOTOR[::2])
         self.motor.yaxis.set_major_locator(MaxNLocator(integer=True))
         self.motor.spines[["right", "top"]].set_visible(False)
-        self.status = figure.text(0.08, 0.08, "Ready")
+        self.status = figure.text(0.08, 0.15, "Ready")
+        self.speed = Slider(
+            figure.add_axes((0.14, 0.06, 0.28, 0.045)),
+            "Speed",
+            0.1,
+            4,
+            valinit=speed,
+            valfmt="%.2f×",
+        )
+        self.speed.on_changed(self.set_playback_speed)
+        self.continuous = CheckButtons(
+            figure.add_axes((0.54, 0.045, 0.20, 0.08), frameon=False),
+            ["Continuous"],
+            [continuous],
+        )
         self.button = Button(figure.add_axes((0.78, 0.054, 0.18, 0.065)), "Start")
-        self.button.on_clicked(self.start_session)
-        self.timer = figure.canvas.new_timer(interval=round(TICK_FRAMES * FRAME_US / 1000))
+        self.button.on_clicked(self.toggle_session)
+        self.timer = figure.canvas.new_timer()
         self.timer.add_callback(self.show_completed_tick)
+        self.set_playback_speed(speed)
         self.reset_plot()
+
+    def set_playback_speed(self, speed: float) -> None:
+        """Set the wall-clock interval between viewer ticks.
+
+        @param speed: Requested multiple of real time. A slow SDK read delays the next tick.
+        @type speed: float
+        """
+        # The macOS backend applies a new interval when the native timer starts.
+        self.timer.stop()
+        self.timer.interval = round(TICK_FRAMES * FRAME_US / (1000 * speed))
+        if self.session is not None:
+            self.timer.start()
 
     def reset_plot(self) -> None:
         """Place both markers at their starting positions and clear the last run."""
-        self.path = [(0.0, 0.0)]
+        self.path.clear()
+        self.path.append((0.0, 0.0))
         self.cursor.set_data([0], [0])
         self.trail.set_data([], [])
         target_x, target_y = target_position(self.task, 0)
@@ -89,18 +128,25 @@ class TrackingWindow:
             bar.set_height(0)
         self.motor.set_ylim(0, 4)
 
-    def start_session(self, event: MouseEvent) -> None:
-        """Schedule the first observation from a fresh copy of the seeded culture.
+    def toggle_session(self, event: MouseEvent) -> None:
+        """Start a fresh seeded culture or stop after the observation in flight.
 
-        @param event: Start button click.
+        @param event: Start or Stop button click.
         @type event: MouseEvent
         """
+        if self.session is not None:
+            self.stop_requested = True
+            self.button.label.set_text("Stopping…")
+            self.button.set_active(False)
+            self.figure.canvas.draw_idle()
+            return
+        self.stop_requested = False
         self.reset_plot()
-        self.session = iterate_tracking_ticks(self.settings, self.task, self.condition)
+        # The viewer owns the stopping decision so Continuous can change during a run.
+        self.session = iterate_tracking_ticks(self.settings, self.task, self.condition, continuous=True)
         self.pending = self.worker.submit(next, self.session, None)
         self.status.set_text("Starting the culture…")
-        self.button.label.set_text("Running")
-        self.button.set_active(False)
+        self.button.label.set_text("Stop")
         self.figure.canvas.draw_idle()
         self.timer.start()
 
@@ -119,8 +165,11 @@ class TrackingWindow:
         if max(step.motor_counts) >= self.motor.get_ylim()[1]:
             self.motor.set_ylim(0, max(step.motor_counts) + 1)
         seconds: float = step.end_frame * FRAME_US / 1_000_000
+        tick_label: str = str(step.tick + 1)
+        if not self.continuous.get_status()[0] and step.tick < self.task.ticks:
+            tick_label += f"/{self.task.ticks}"
         self.status.set_text(
-            f"Tick {step.tick + 1}/{self.task.ticks}     {seconds:.2f} s simulated     Distance {step.error_after:.3f}"
+            f"Tick {tick_label}     {seconds:.2f} s simulated     Distance {step.error_after:.3f}"
         )
 
     def show_completed_tick(self) -> None:
@@ -139,8 +188,13 @@ class TrackingWindow:
             self.button.label.set_text("Run again")
             self.button.set_active(True)
         else:
-            self.draw_tick(observation[0])
-            self.pending = self.worker.submit(next, self.session, None)
+            step = observation[0]
+            self.draw_tick(step)
+            reached_limit: bool = step.tick + 1 >= self.task.ticks and not self.continuous.get_status()[0]
+            if self.stop_requested or reached_limit:
+                self.pending = self.worker.submit(self.session.close)
+            else:
+                self.pending = self.worker.submit(next, self.session, None)
         self.figure.canvas.draw_idle()
 
     def close(self) -> None:
@@ -151,14 +205,18 @@ class TrackingWindow:
         self.worker.shutdown(wait=True)
 
 
-def watch_cursor_tracking(specification: Path, condition: str) -> None:
+def watch_cursor_tracking(specification: Path, condition: str, continuous: bool = False, speed: float = 1.0) -> None:
     """Open a live window for the first neuron count and seed in a tracking specification.
 
     @param specification: Path to the tracking TOML file.
     @type specification: Path
     @param condition: Plastic or frozen weights.
     @type condition: str
-    @raise ValueError: For an incompatible task or a noninteractive display backend.
+    @param continuous: Start with the tick limit disabled.
+    @type continuous: bool
+    @param speed: Initial playback speed from 0.1 to 4 times real time.
+    @type speed: float
+    @raise ValueError: For an incompatible task, speed or display backend.
     """
     spec = read_specification(specification.read_bytes())
     if not isinstance(spec.task, CursorTrackingTest):
@@ -169,7 +227,7 @@ def watch_cursor_tracking(specification: Path, condition: str) -> None:
         raise ValueError("The live viewer needs a desktop Matplotlib backend, such as TkAgg or MacOSX.")
     figure.canvas.manager.set_window_title("CL1 cursor tracking")
     settings = CultureSettings(spec.neuron_counts[0], spec.seeds[0], spec.density_per_mm2, spec.pitch_um)
-    window = TrackingWindow(figure, settings, spec.task, condition)
+    window = TrackingWindow(figure, settings, spec.task, condition, continuous, speed)
     try:
         plt.show(block=True)
     finally:

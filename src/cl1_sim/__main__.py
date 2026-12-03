@@ -14,6 +14,8 @@ def main() -> None:
     watch = commands.add_parser("watch", help="Watch a single cursor tracking session live.")
     watch.add_argument("specification", type=Path, nargs="?", default=Path("specs/cursor-tracking.toml"))
     watch.add_argument("--condition", choices=("plastic", "frozen"), default="plastic")
+    watch.add_argument("--continuous", action="store_true", help="Keep the same culture running past the tick limit.")
+    watch.add_argument("--speed", type=float, default=1.0, help="Initial playback speed, from 0.1 to 4 (default 1).")
     report = commands.add_parser("report", help="Export CSV tables and PNG graphs from saved results.")
     report.add_argument("results", type=Path)
     report.add_argument("--output", type=Path, required=True)
@@ -26,7 +28,7 @@ def main() -> None:
         from cl1_sim.viewer import watch_cursor_tracking
 
         try:
-            watch_cursor_tracking(args.specification, args.condition)
+            watch_cursor_tracking(args.specification, args.condition, args.continuous, args.speed)
         except (ValueError, OSError) as error:
             watch.error(str(error))
     else:

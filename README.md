@@ -89,6 +89,10 @@ Click **Start** in the desktop window. The orange cross is the target. The teal 
 
 The viewer uses the first neuron count and seed in `specs/cursor-tracking.toml`. Pass another tracking TOML file to watch its culture, or add `--condition frozen` to hold synaptic weights fixed. **Run again** restarts from the same seed.
 
+Use the **Speed** slider during a run to request 0.1× to 4× real time. At 0.25×, a 40 ms tick takes at least 160 ms on screen. Check **Continuous** to keep the same neurons, synaptic weights and cursor across laps. Click **Stop** to finish after the current tick. The trail shows the latest 500 positions.
+
+To open the viewer with continuous tracking and quarter speed selected, run `uv run --locked python -m cl1_sim watch --continuous --speed 0.25`.
+
 #### Save a tracking experiment
 
 ```sh

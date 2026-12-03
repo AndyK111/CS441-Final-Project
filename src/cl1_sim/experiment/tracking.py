@@ -1,9 +1,10 @@
 """Steer a cursor using two disjoint 16-contact arrays in a continuous SDK session."""
 
 from collections import Counter
-from collections.abc import Generator
+from collections.abc import Generator, Iterable
 from contextlib import closing
 from dataclasses import asdict, dataclass
+from itertools import count
 from math import atan2, cos, dist, floor, fsum, hypot, sin, tau
 from random import Random
 from statistics import mean
@@ -127,7 +128,13 @@ class TrackingTick:
 TrackingSession = Generator[tuple[TrackingTick, list[Pulse], ElectrodeRead], None, None]
 
 
-def iterate_tracking_ticks(settings: CultureSettings, task: CursorTrackingTest, condition: str) -> TrackingSession:
+def iterate_tracking_ticks(
+    settings: CultureSettings,
+    task: CursorTrackingTest,
+    condition: str,
+    *,
+    continuous: bool = False,
+) -> TrackingSession:
     """Advance one continuous culture by one feedback window per iteration.
 
     @param settings: Culture layout and seed.
@@ -136,13 +143,16 @@ def iterate_tracking_ticks(settings: CultureSettings, task: CursorTrackingTest, 
     @type task: CursorTrackingTest
     @param condition: Plastic or frozen weights.
     @type condition: str
+    @param continuous: Keep advancing the same culture until the caller closes the session.
+    @type continuous: bool
     @return: Completed cursor steps with their scheduled pulses and SDK observations.
     @rtype: TrackingSession
     @raise RuntimeError: If the SDK moves or drops a scheduled sensory pulse.
     """
     cursor: Point = (0.0, 0.0)
+    ticks: Iterable[int] = count() if continuous else range(task.ticks)
     with open_electrodes(settings, freeze_frame=0 if condition == "frozen" else None) as client:
-        for tick in range(task.ticks):
+        for tick in ticks:
             start_frame: int = client.frame
             target: Point = target_position(task, tick)
             offset: Point = (target[0] - cursor[0], target[1] - cursor[1])
