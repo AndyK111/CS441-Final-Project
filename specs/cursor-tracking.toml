@@ -1,5 +1,6 @@
 # One lap with paired plastic and frozen copies of the same culture.
-neuron_counts = [100]
+neuron_counts = [10000]
+density_per_mm2 = 1000  # Neurons per square millimeter of seeded area.
 seeds = [2]
 record = []
 

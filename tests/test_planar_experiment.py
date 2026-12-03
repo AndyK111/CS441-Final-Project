@@ -26,3 +26,33 @@ def test_array_matches_documented_spacing_and_center() -> None:
     np.testing.assert_allclose(contacts[8] - contacts[0], [200, 0])
     np.testing.assert_allclose(contacts[1] - contacts[0], [0, 200])
     assert len(ACTIVE_CHANNELS) == 59
+
+
+def test_toml_density_scales_the_seeded_disk() -> None:
+    """Quadrupling TOML density halves radial distances around the same electrode grid."""
+    from cl1_sim.experiment.specification import read_specification
+    from cl1_sim.neurons import culture_radius_um
+    import pytest
+
+    spec = b"""neuron_counts = [1000]
+seeds = [2]
+record = []
+density_per_mm2 = 250
+[cursor_tracking]
+ticks = 1
+start_heading = 0
+target_period_ticks = 0
+"""
+    density = read_specification(spec).density_per_mm2
+    radius = culture_radius_um(1000, density)
+    assert np.pi * (radius / 1000) ** 2 == pytest.approx(4)
+    assert culture_radius_um(4000, density) == pytest.approx(2 * radius)
+
+    # Sensory assignment can reorder the same seeded draws after scaling.
+    center = place_electrodes().mean(axis=0)
+    sparse = np.linalg.norm(place_neurons(1000, 2, density) - center, axis=1)
+    dense = np.linalg.norm(place_neurons(1000, 2, 1000) - center, axis=1)
+    np.testing.assert_allclose(np.sort(sparse), 2 * np.sort(dense))
+    for invalid in (b"0", b"-1", b"true", b"inf", b"nan", b'"high"'):
+        with pytest.raises(ValueError, match="density_per_mm2"):
+            read_specification(spec.replace(b"250", invalid))
